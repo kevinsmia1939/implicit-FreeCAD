@@ -32,13 +32,10 @@ capacity, model-build priority, queued/running/ready cancellation, malformed
 inputs and shutdown with outstanding work. Existing worker families must also
 be tested after changes to the shared scheduler/library.
 
-The cylinder view still uses the synchronous API. Next implement GUI polling,
-source/settings/generation guards, coalescing and cancellation on hide, deletion
-and closure. A GUI controller must compare the returned record/settings with
-its live source before adopting geometry or publishing buffers. It must clear
-stale evidence on failure/cancellation and keep all Coin/document operations on
-the GUI thread. This backend does not complete Stage 4 or general mixed Boolean
-and consumer support.
+The opt-in cylinder view polls on the GUI thread every 30 ms while pending.
+It retries queue contention and model preemption, discards superseded requests,
+and checks the live record and display settings before publishing. The private
+qualified owner never replaces the document geometry during display.
 
 Build the existing `Implicit` and `ImplicitScripts` targets with two jobs. The
 native shared library is a dependency and is installed alongside the module.

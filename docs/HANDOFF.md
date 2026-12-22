@@ -22,6 +22,18 @@ See [restricted native solids](native-solids.md) for the new actual-solid
 construction policy, owned FreeCAD API and the remaining GUI/persistence gates.
 Do not infer Stage 4 completion from this restricted factory or GUI increment.
 
+
+## Milestone 111 — asynchronous cylinder viewport
+
+The opt-in cylinder view submits frozen records to the shared worker. GUI timers
+coalesce changes and check generation, visibility, source record and resolution
+before publishing Coin buffers. Hidden views cancel work. Restored geometry
+still needs explicit qualification. The matched runtime and GUI cylinder tests
+passed 3/3 including rapid resolution edits, cancellation on hide, pending
+close, native picks and undo/redo. Next cover deletion and undo during active
+work, then live operand editing. General mixed Booleans, reference history and
+downstream consumers remain open for Stage 4.
+
 ## Milestone 110: shared native cylinder background jobs
 
 Native heads: FreeCAD 1e28a66c16; OCCT unchanged at 9944ab1fdb.

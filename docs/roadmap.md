@@ -1,5 +1,17 @@
 # Technical roadmap
 
+## Milestone 111 — asynchronous cylinder viewport
+
+The opt-in cylinder view submits frozen records to the shared worker. GUI timers
+coalesce changes and check generation, visibility, source record and resolution
+before publishing Coin buffers. Hidden views cancel work. Restored geometry
+still needs explicit qualification. The matched runtime and GUI cylinder tests
+passed 3/3 including rapid resolution edits, cancellation on hide, pending
+close, native picks and undo/redo. Next cover deletion and undo during active
+work, then live operand editing. General mixed Booleans, reference history and
+downstream consumers remain open for Stage 4.
+
+
 [Cylinder background jobs](native-cylinder-jobs.md) now privately requalify and
 preview serialized graphs on the same bounded worker as box jobs. Document
 adoption is explicit. GUI polling/publication guards and live editing remain
