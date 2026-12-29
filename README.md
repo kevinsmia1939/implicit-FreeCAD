@@ -4,15 +4,68 @@ An experimental **FreeCAD fork for implicit modelling**, working toward native
 field-based workflows, lattices, and mixed implicit/B-Rep operations. The
 long-term target is an nTop-class implicit modelling system.
 
-For editable primitive modelling, use the new [Implicit Modelling workbench](docs/implicit-modelling-workbench.md):
-one toolbar icon opens native 10 × 10 × 10 mm gyroid-solid creation. Cancellable
-background jobs precede atomic publication of the solid and editable field/box
-sources. Dimensions, period and level-set value remain editable in the tree.
-The OCCT-8 workbench's experimental native-boundary menu now demonstrates
-[topology-backed edge/vertex selection](docs/native-edge-vertex-selection.md).
-The original simple field-preview command remains available in the menu.
+Start `build-freecad-occt8/bin/FreeCAD`, choose the
+[Implicit Modelling workbench](docs/implicit-modelling-workbench.md) and click
+**Add gyroid**. One editable 10 × 10 × 10 mm boundary appears in the tree.
+Select its faces, edges and vertices or edit the dimensions, period and level.
+The same menu offers the separate, restricted four-object solid workflow and
+the field-only preview.
 
-New: [native mixed gyroid/Part-box boundaries](docs/native-mixed-box.md), with
+| Editable gyroid | Common with a cylinder |
+| --- | --- |
+| ![One period in a 10 mm cube](docs/images/stage2-gyroid.png) | ![Retained gyroid inside a 3 mm radius cylinder](docs/images/stage2-cylinder.png) |
+
+| Open an editable model in the OCCT 8 build | Command from the repository root |
+| --- | --- |
+| One 10 mm gyroid | `bash tools/launch_demo.sh --native-gyroid` |
+| Gyroid trimmed by a cylinder | `bash tools/launch_demo.sh --native-trim` |
+| [Plate with two editable bores](docs/implicit-modelling-workbench.md#edit-a-drilled-plate) | `bash tools/launch_demo.sh --native-plate` |
+
+Append **`--solid`** to any of these commands to build
+[validated native solids](docs/stage-3-native-solids.md). To try it from
+the workbench, set **Build Solid** on the editable gyroid or check **Build
+solid** when creating a linked trim. Check **Solid Validated**, the solid
+and shell counts, and the material volume interval in the Data tab. The
+default 10 mm gyroid has one solid and encloses 500 mm³ of material.
+
+Change **Operation** to **Cut** to swap sides. At **Iso Value** 1.42, Cut
+gives eight separate solids and Common gives one solid with eight cavities.
+[Try both cases](docs/stage-3-native-solids.md#eight-islands-or-eight-cavities).
+To [select one island](docs/stage-4-freecad-integration.md#pick-one-solid-or-shell),
+click its face and right-click **Select Containing Solid** in Implicit Modelling.
+
+[Stage 2 native geometry](docs/stage-2-native-geometry.md) adds Common and
+solid-first Cut between a field and supported conventional solids, including
+cylinders, spheres, frusta and drilled plates. The kernel retains the equations
+and shared OCCT topology. A disposable display uses adaptive subdivision,
+analytic normals and a 0.1 mm geometric error budget. See the
+[build and test commands](docs/stage-2-native-geometry.md#rebuild-and-verify)
+and [acceptance criteria](docs/stage-4-acceptance.md#stage-4-verification).
+The matched kernel supports field-aware classification of whole results
+and individual solids. General Part operations on these results and
+exchange formats remain outside the supported interface.
+
+## Stage 4 in FreeCAD
+
+Double-click an editable native feature to preview changes. Choose **OK**
+to apply the edit in one undo step. Save as FCStd to retain the field,
+linked operands and shared topology. Reopening checks the graph against
+the live inputs before making it available.
+
+| Follow an edge and extrude a cap | Drill a native gyroid |
+| --- | --- |
+| ![A rotated link, a measured native edge and an orange Part extension](docs/images/stage4-references.png) | ![A gyroid clipped to a cylinder and drilled along its axis](docs/images/stage4-drilled.png) |
+| `bash tools/launch_demo.sh --native-references` | `bash tools/launch_demo.sh --native-material` |
+| Change **Editable gyroid → Iso Value** from 0.23 to 0.24. Watch both instances and the edge length. | Change **Bore → Radius** from 1 to 1.2 mm. Check the new volume interval and try Undo. |
+
+The [Stage 4 guide](docs/stage-4-freecad-integration.md) covers mapped
+references, Draft snaps, Measure, Part, Mesh, nested containers, links
+and the supported combinations of Common, Cut and Fuse. Unsupported
+uses have explicit limits in the [consumer table](docs/stage-4-freecad-integration.md#selections-and-consumers).
+
+## Earlier boundary and solid workflows
+
+The [earlier gyroid/Part-box boundaries](docs/native-mixed-box.md) support
 intersection/subtraction, shared box-edge roots and trim wires, planar caps and live
 FreeCAD recipes. An opt-in [trim-conforming surface candidate](docs/native-conforming-preview.md)
 now joins the implicit mesh to shared cap/seam nodes, with a separate
@@ -42,8 +95,8 @@ preserves those actual result solids without recipe rebuilding; restored results
 remain unverified. A [dedicated solid property](docs/native-solid-property.md)
 now supplies FCStd topology and native subelements. The
 [live native-solid workflow](docs/live-native-solids.md) adds source-driven
-recompute and actual component-aware rendering/picking under the workbench's
-experimental Native solids menu; the primary toolbar now creates native solids.
+recompute and component-aware rendering and picking. The four-object
+**Add native gyroid solid** command remains available in the gyroid menu.
 The [native-solid task editor](docs/native-solid-editor.md) now adds staged build
 controls/shared-source operation, independent geometry depth, rollback and failure
 recovery. Primitive period/level and box dimensions can be staged with shared
@@ -75,31 +128,27 @@ with [opt-in live rendering/selection](docs/native-corner-mesh.md) and
 An optional [checked display mode](docs/native-checked-display.md) checks the
 actual binary32 upload buffers for two-way proximity and exact triangle contacts.
 It is source-local numerical evidence, not native-solid/world-rendering validation;
-the primary toolbar's native-solid rendering keeps that qualification separate.
-General curved operands, broader native-solid qualification and the remaining
-Stage 4 integration gates remain open.
+the four-object solid workflow keeps that qualification separate.
+For supported mixed inputs, the [Stage 3 builder](docs/stage-3-native-solids.md)
+qualifies material directly from a fresh native trim. The current [FreeCAD
+integration](docs/stage-4-freecad-integration.md) uses that path.
 
-This repository is the development umbrella: the actual FreeCAD fork is pinned
-in the `FreeCAD/` submodule on
-[`feature/native-implicit`](https://github.com/kevinsmia1939/FreeCAD/tree/feature/native-implicit).
-The root also contains
-the standalone geometry engine, prototype addon, benchmarks, and project notes.
-`OCCT/` contains the core signed-distance extension used by mixed field graphs,
-on `feature/implicit-distance`, plus the experimental OCCT 8.1 native field-face
-storage/query and primitive persistence layer. Restricted sphere trimming and
-Boolean boundaries now have [experimental GUI examples](docs/native-sphere-operations.md)
-through a separate OCCT 8 worker. Both the preserved OCCT 7.9 build and a separate
-OCCT 8.1-linked command-line/GUI build are tested; these worker examples are not
-general implicit Booleans or validated Part solids.
-[Native gyroid-plane sections](docs/native-gyroid-sections.md) now have geometric-
-bound curve previews and a restricted closed-loop split prototype. General
-gyroid surface trimming/Booleans and native implicit-face Part/persistence
-integration remain open.
+## Repository layout
 
-[In-process native faces](docs/in-process-native-faces.md) are now available in
-the OCCT 8 build: immutable handles, placed queries, restricted sphere operations,
-bounded display meshing and explicit primitive serialization. An opt-in native
-GUI backend retains real OCCT face handles; they are not ordinary Part shapes.
+The root coordinates the two source trees, end-to-end tests, examples and
+build tools. It also contains the standalone geometry engine and prototype addon.
+
+| Source | Where to start |
+| --- | --- |
+| FreeCAD on [`feature/native-implicit`](https://github.com/kevinsmia1939/FreeCAD/tree/feature/native-implicit) | [Implicit module](FreeCAD/src/Mod/Implicit) for the workbench, document features, background jobs and native bindings |
+| OCCT on [`feature/implicit-distance`](https://github.com/kevinsmia1939/OCCT/tree/feature/implicit-distance) | [Mixed trim](OCCT/src/ModelingAlgorithms/TKTopAlgo/BRepClass3d/BRepClass3d_ImplicitTrim.hxx) for shared geometry and [material builder](OCCT/src/ModelingAlgorithms/TKTopAlgo/BRepClass3d/BRepClass3d_ImplicitBody.hxx) for solids and classification |
+| Integration tests | [FreeCAD with OCCT 8](tests/freecad_occt8) and the [OCCT test harness](tests/occt_native_faces) |
+
+The matched OCCT 8.1 build uses [in-process native faces](docs/in-process-native-faces.md).
+The earlier [sphere worker](docs/native-sphere-operations.md) and
+[gyroid-plane sections](docs/native-gyroid-sections.md) have separate interfaces.
+The compatibility build uses installed OCCT 7.9.3 for field graphs and
+signed-distance queries.
 
 **Continuing development? Start with [the handoff](docs/HANDOFF.md).** It records
 completed work, source locations, exact build/test commands, tools, known gaps,
@@ -134,10 +183,14 @@ for the core changes and remaining milestones.
 
 ## Build and test
 
-To try the existing development build interactively, run
-`bash tools/launch_demo.sh`. See [the hands-on guide](docs/TRY_IT.md) for editable
-examples, display settings, save/reload, and current limitations.
-Use `bash tools/launch_demo.sh --occt8` for the separately built OCCT 8.1 GUI.
+For the editable gyroid, mixed trimming and native solids, follow the
+[matched OCCT 8 build](docs/stage-2-native-geometry.md#rebuild-and-verify)
+and the [Stage 3 checks](docs/stage-3-native-solids.md#rebuild-and-verify).
+
+See [the hands-on guide](docs/TRY_IT.md) for editable examples, display
+settings, save/reload and current limitations. The earlier field-graph demo
+runs with `bash tools/launch_demo.sh` on OCCT 7.9 or
+`bash tools/launch_demo.sh --occt8` on OCCT 8.1.
 
 The standalone component has no dependency on OCCT or FreeCAD:
 
@@ -166,7 +219,10 @@ sample grid volume. The extractor currently emits a deliberately simple triangle
 soup, so its reported memory is an upper-bound baseline for later indexed/cached
 implementations. The latest captured run is in `benchmark/results.csv`.
 
-## FreeCAD addon
+## Prototype FreeCAD addon
+
+The native workbench above is built into the fork. The following installation
+steps apply only to the earlier gyroid preview.
 
 Copy or symlink `addon/ImplicitGyroid` into the user's FreeCAD `Mod` directory,
 restart FreeCAD, select the **Implicit Geometry** workbench, and run
@@ -188,9 +244,13 @@ once and their field buffers are updated after recompute.
 
 ## Native FreeCAD module
 
-The `FreeCAD` submodule contains the first in-tree implementation under
-`src/Mod/Implicit`. Configure FreeCAD with `BUILD_IMPLICIT=ON` to build it. The
-module currently provides:
+Enable `BUILD_IMPLICIT=ON` and use the [matched build](docs/stage-2-native-geometry.md#rebuild-and-verify)
+for native trimming and solid validation. The **Implicit Modelling** workbench
+exposes the editable gyroid and mixed Common and Cut. Its mixed results
+keep the field and the conventional supports, with a separate adaptive
+display. See the [solid API and examples](docs/stage-3-native-solids.md#query-a-solid).
+
+The same module also provides the earlier field-graph tools.
 
 - native `Implicit::Field`, `Implicit::Shape`, and `Implicit::Feature` types;
 - sphere and gyroid primitives;
@@ -220,44 +280,43 @@ module currently provides:
 - `FreeCADCmd` smoke tests covering numerical behavior, mesh connectivity,
   orientation, clipping, input validation, and save/reload.
 
-Native extraction returns local-coordinate vertices, normals, and triangles.
-It uses a uniform grid with shared edge vertices and refined field roots. See
+The uniform field-graph extractor returns local-coordinate vertices, normals
+and triangles. It shares edge vertices and refines field roots. See
 [the extraction API](docs/native-field-graph.md#surface-extraction) for the
-contract, limits, and examples. The native view provider uses this cache.
-The older addon remains available as a separate gyroid-only prototype.
-
-This foundation does not yet make implicit geometry interchangeable with every
-Part/B-Rep operation. Remaining stages include variable-resolution rendering,
-field-aware selection, a tolerance-controlled B-spline manufacturing bridge,
-and genuine OCCT implicit-face topology/Boolean dispatch.
+contract, limits and examples. These field graphs have a wider choice of
+operations than the [supported inputs for native solids](docs/stage-2-native-geometry.md#what-the-boundary-represents).
 
 ## Environment observed
 
 - openSUSE Tumbleweed, Linux x86-64
-- GCC 16.2.1, CMake 4.4.3, Ninja 1.13.2, Python available
-- installed FreeCAD: 1.1.4, revision 20260928
-- installed OCCT development package: 7.9.3
-- source trees: FreeCAD 27.1.0-dev on `feature/native-implicit` and
-  OCCT 8.1.0-dev1 (`3d097a0328`); `git submodule status` shows exact revisions
+- GCC 16.2.1, CMake 4.5.1, Ninja 1.13.2 and Python 3.13.18
+- FreeCAD 27.1.0 development build with GUI, Part, Draft and Implicit enabled
+- OCCT 8.1 development sources and a separate installed 7.9.3 development package
 
-The native module and `FreeCADCmd` were built and runtime-tested; fork GUI
-verification is covered by `FreeCAD/src/Mod/Implicit/Tests/gui_smoke.py`.
-Earlier addon GUI testing used installed FreeCAD. The new OCCT class is compiled
-against installed OCCT 7.9.3 using isolated staged headers. The complete OCCT 8.1
-source toolkit has not been rebuilt. A FreeCAD runtime remains optional for the
-standalone library.
+Run `git submodule status` for the base revisions. Check the
+[handoff](docs/HANDOFF.md) for any local changes needed beyond those revisions.
+
+The [matched build](docs/stage-2-native-geometry.md#rebuild-and-verify) links
+the OCCT 8.1 fork, FreeCADCmd and FreeCAD GUI together. The separate 7.9.3
+configuration uses isolated extension headers for compatibility tests.
+The standalone library has no FreeCAD runtime dependency.
 
 ## Current limitations
 
 The OCCT fork now includes an experimental [native implicit-face foundation](docs/occt-native-faces.md),
 tested separately against OCCT 8.1 at a [0.1 mm geometric tolerance target](docs/accuracy-policy.md).
-The preserved OCCT-7.9 build uses field composition or an isolated worker, not
-in-process native implicit faces. The wholly OCCT-8 build has native ownership,
-restricted gyroid/box boundaries, topology persistence and the opt-in conforming
-preview. Generic implicit-face Booleans, curved operands and validated native
-solids remain unfinished; older mixed-field operations remain a separate path.
+The preserved OCCT 7.9 build uses field composition or an isolated worker.
+The [Stage 2 boundary contract](docs/stage-2-native-geometry.md) covers
+specific analytic carriers and regular intersections. It rejects unsupported
+surfaces, unresolved contacts and exhausted work budgets. The optional
+[Stage 3 solid check](docs/stage-3-native-solids.md#how-the-kernel-qualifies-material)
+validates closed, oriented shells and distinguishes disconnected regions
+and cavities. FreeCAD saves versioned native topology and verifies it
+against the field and carriers on reopen. Mapped references can break
+when a feature disappears or an edit changes its role. General Part
+operations on implicit faces and whole-solid STEP export remain open.
 
-- Surface extraction is a visualization approximation. The standalone/addon
+- The older uniform-grid extraction is a visualization approximation. The standalone/addon
   baseline duplicates triangle vertices; native extraction shares vertices.
   Computational-domain boundaries are not capped; explicit box fields can
   supply cap surfaces. Grid sampling can miss thin components,
@@ -275,9 +334,9 @@ solids remain unfinished; older mixed-field operations remain a separate path.
   standalone engine. General trimming topology, validated manufacturing solids,
   physical wall thickness and whole-solid STEP export remain roadmap work.
   Local fitted open B-spline faces now support tested Part clipping and STEP
-  round-trips, not global implicit conversion or a manufacturing certificate. Mixed Booleans
-  operate in field space; arbitrary implicit faces are not yet accepted by
-  OCCT's existing B-Rep Boolean algorithms.
+  round-trips. The prototype's mixed Booleans operate in field space.
+  The matched native path uses the field-aware builder described above.
+  Ordinary OCCT Boolean algorithms still require conventional operands.
 
 ## License
 

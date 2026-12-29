@@ -1,5 +1,25 @@
 # Development stages and completion gates
 
+The [six-stage acceptance plan](stage-4-acceptance.md) is the source for
+present work. The original prototype phases below have separate numbering.
+
+**Stage 2** now covers the [native mixed boundary](stage-2-native-geometry.md)
+of supported fields and conventional solids, with adaptive, selectable
+display in the [workbench](implicit-modelling-workbench.md). **Stage 3**
+builds and qualifies [native solids](stage-3-native-solids.md) for these
+inputs. Its checks cover stored curves, topology, enclosure, orientation,
+material classification and volume bounds. **Stage 4** integrates these
+features with [FreeCAD documents and workbenches](stage-4-freecad-integration.md).
+The [verification matrix](stage-4-acceptance.md#stage-4-verification)
+covers versioned topology, mapped references, mouse selection of elements
+and their [shells and solids](stage-4-freecad-integration.md#pick-one-solid-or-shell),
+Draft snapping, placements, live editing, failure handling and supported
+consumers. Stage 5 manufacturing exchange and Stage 6 scaling remain
+[future work](roadmap.md#next-stages). The
+following entries describe earlier increments and their individual limitations.
+
+## Earlier milestones
+
 The [native cylinder preview](native-cylinder-preview.md) now shares actual
 trim samples across rendered cap/side/field faces and supports native picks.
 Global surface-distance certification remains false; background/live editing

@@ -1,10 +1,20 @@
 # Restricted native trimming, Boolean boundaries and GUI exposure
 
-This increment is an **analytic sphere-only vertical slice**, not completion of
-general implicit trimming/Booleans. It runs in the rebuilt OCCT 8.1 kernel.
-Gyroid trimming, arbitrary intersections, nested operations, mixed Part-solid
-Booleans, generic BOP history/validation and in-process OCCT-8 FreeCAD exposure
-remain open. The existing FreeCAD field-space Booleans are a separate feature.
+This page covers the analytic two-sphere operations in OCCT 8.1.
+The [mixed builder](stage-2-native-geometry.md) also handles gyroids,
+conventional carriers, contact metadata and linked FreeCAD features.
+
+## Exact point contacts
+
+`ClassifyContact` distinguishes separation, containment, crossing, coincidence,
+external tangency, internal tangency and ambiguity. A signed sum of exact
+binary64 products compares squared center distance with the squared radius
+sum and difference. The predicate refuses lost placement bits and ambiguous
+near contacts. `TangentBoolean` returns the regularized boundary and a
+separate vertex. For example, externally tangent Common has no volume faces.
+The matched FreeCAD API exposes these through `ImplicitOCCT.sphere_contact`.
+The original transverse `Boolean` interface continues to reject tangency.
+Neither boundary interface qualifies a manifold solid at a pinched cavity.
 
 ## Native contracts
 

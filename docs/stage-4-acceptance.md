@@ -1,4 +1,244 @@
-# Active goal: through Stage 4, seamless FreeCAD integration
+# Native geometry and FreeCAD integration acceptance
+
+The [Stage 4 checks](#stage-4-verification) cover the FreeCAD workflow
+for [Stage 3 solids](#stage-3-verification) and [Stage 2 boundaries](#stage-2-verification).
+See the [integration guide](stage-4-freecad-integration.md) for supported
+inputs, examples and test commands. The original prototype phases have
+separate numbering.
+
+## Stage 2: mixed Boolean topology
+
+- Shared box-edge roots and open-contour joining across adjacent faces.
+- Multiple/nested boundary loops; retained-region splitting and cap construction.
+- Curved conventional B-Rep operands, not only axis-aligned boxes.
+- Field-aware intersection, splitting/classification/history and dispatch;
+  explicit tangent/singular/ambiguous failure policies, no guessed topology.
+- Numerical error budgets recorded against the 0.1 mm geometric target.
+
+Evidence must include both operations and operand order, independent geometric
+reference checks, shared edge/vertex identity, orientation, cap validity,
+placement/scale cases, degeneracy/resource failures and source immutability.
+
+### Stage 2 verification
+
+The [geometry contract and reproduction commands](stage-2-native-geometry.md)
+define the supported inputs, numerical assumptions and explicit failures.
+The following runs used the fork's local builds and isolated Xvfb displays.
+
+| Test suite | Result on 2026-12-27 |
+| --- | --- |
+| FreeCAD with OCCT 8.1 development | All 113 tests registered at Stage 2 passed. The full run passed 112/112 in 1,975.27 s. After adding the editable gyroid launcher test and expanding the tilted-carrier checks, the focused run passed 11/11 in 359.45 s. Ten names overlap. |
+| Umbrella, including FreeCAD with OCCT 7.9.3 | 25/25 passed in 427.17 s. This run includes the legacy runtime guard, separate OCCT 8 worker and linked kernel suite. |
+| Linked OCCT kernel suite within the umbrella run | 187/187 passed across eight suites in 397.10 s, including 23 mixed-trim and eight sphere cases. |
+
+The [reference measurements](stage-2-native-geometry.md#reference-measurements)
+cover five models with both operations. The largest reported surface bound
+including the display upload was 0.073335 mm rounded up, within the 0.1 mm
+target. The separate 36-level sweep checked 64 successful results and eight
+expected refusals. No rejected case published a partial boundary.
+
+The [kernel tests](../OCCT/src/ModelingAlgorithms/TKTopAlgo/GTests/BRepClass3d_ImplicitTrim_Test.cxx) use the
+[public builder](../OCCT/src/ModelingAlgorithms/TKTopAlgo/BRepClass3d/BRepClass3d_ImplicitTrim.hxx). Every successful mixed case that
+calls `audit` checks the native topology and its display correspondence.
+
+| Requirement | Evidence |
+| --- | --- |
+| Shared roots and joined open contours | `DefaultGyroidSharesAllBoxRootsAndRegularizesOnlyIsolatedCorners` checks all eight corners, one generated midpoint per source edge, one joined field face and both material signs. The audit uses OCCT identity for endpoints and opposite edge uses. The [level sweep](../tests/freecad_occt8/trim_sweep.py) checks ordered analytic roots against the native history and actual uploaded vertices. |
+| Multiple regions and nested loops | `DisjointSelectorsAndMaterialComponentsOnRepeatedSheets` checks repeated sheets and separate material labels. `NestedWiresAndCavityLabels` checks annular caps, winding, internal cavities and an off-grid enclosed ball. The edited gyroid has an independently checked isolated component. |
+| Closely spaced sheets | `CloselySpacedGyroidSheetsKeepDistinctAnalyticRoots` checks two root pairs for both signs, including a [0.077343 mm separation](stage-2-native-geometry.md#near-a-change-in-topology). `SparseComponentCoverChecksEveryLayerOfABracket` checks that gaps inside a bracket are detected. |
+| Short spans near saddles | `VeryUnevenChordLengthsKeepTheSmallCapWiresValid` checks conventional wires with normalized chord-length knots at level 1.41421. The FreeCAD test at −1.4142 exercises local binary32 rounding and checks that all uploaded nodes remain distinct. |
+| Curved and complex intersections | `FoldedCylinderCoversAllAnalyticAxialRootsBothSignsAndOrders` compares roots at 256 angles and checks interior points in both directions. Other cases include sphere segments, sectors, a rotated frustum, a wedge, two drilled holes, inner wall orientation and two exact bore intersection circles. Conventional caps pass `BRepCheck_Analyzer`. |
+| Splitting, classification and history | The audit checks source labels, shared oriented chains and generated vertices. `EmptyAndUncutCarrierHaveExplicitHistory` checks removal and retention. `ClassificationUsesTheFrozenEquationsAndTwoSidedWitnesses` checks clearance and strict opposite signs near the boundary. Component masks also constrain projection and ray brackets. |
+| Operations and dispatch | Common runs in either order. Cut takes the conventional solid first. Reversed Cut fails explicitly. The [FreeCADCmd checks](../FreeCAD/src/Mod/Implicit/Tests/native_trim_smoke.py) compare the worker and direct owners and their display data. The [GUI tests](../FreeCAD/src/Mod/Implicit/Tests/native_trim_gui_smoke.py) invoke real Part commands and exercise the workbench, live edits and native Coin picks. |
+| Live Part features | The [drilled plate example](../examples/native_trim.py) uses a Part box, two cylinders and two linked Part cuts. The test probes the material between radii 0.85 and 1 mm before and after a bore edit, then changes the mixed operation to Cut. |
+| Contacts and failures | The [sphere tests](../OCCT/src/ModelingData/TKBRep/GTests/BRep_ImplicitSphereOps_Test.cxx) and mixed tests distinguish exact tangency, near misses, point contacts, tangent circles, isolated gyroid extrema and unsupported singularities. `ExplicitIdentityLocationsPreserveExactContacts` distinguishes stored identity placements from tiny translations. Coincident or ambiguous supports, pinched cavities, blind holes, invalid inputs, exhausted budgets and cancellation publish no partial result. |
+| Scale, placement and ownership | `ScaleChangesWorldLengthErrorAndRefinement` checks accuracy after scale changes. Placed fields, shared rotations, preserved source identities and moved selectors are covered. Before/after snapshots check immutability. Returned Part elements are independent copies. |
+| 0.1 mm error control | [Reference checks](../tests/freecad_occt8/trim_reference.py) measure from the equations to the display and back for five models and both signs. Analytic sections of six additional carriers check curved wall positions and intersections with both native and displayed curves. The [results table](stage-2-native-geometry.md#reference-measurements) separates samples from bounds. |
+| Adaptive smooth display | Refinement from 0.1 to 0.025 mm preserves the topology counts in the default and cylindrical examples. FreeCADCmd checks analytic normals, continuity across chart cuts and distinct normals at creases. [Display tests](../FreeCAD/src/Mod/Implicit/Tests/PreviewContacts.cpp) check exact contact predicates. The GUI reads the coordinates, indices and normals back from Coin. |
+| Selectable topology | The GUI checks face, edge, vertex and contact selection, replay after restore and cancellation during edits. [Draft viewport snaps](../FreeCAD/src/Mod/Implicit/Tests/draft_face_snap_gui_smoke.py) use the gyroid and cylinder equations and their shared edge and vertex with generic shape conversion disabled. |
+
+The result is a field-backed boundary with conventional analytic patches and
+bounded approximations of the shared curves. These checks cover the supported
+carrier and field families. They make no general solid, arbitrary-surface or
+exchange claim.
+
+## Stage 3: usable native solids
+
+- Trim-conforming surface meshes match the native boundary seams.
+- Closed-shell construction, orientation and field-aware solid classification.
+- Implicit-aware topology and geometric validation before claiming valid solids.
+- Supported positive and negative cases tested; mesh incidence alone is not
+  evidence for a native CAD solid or global geometric error.
+
+### Stage 3 verification
+
+Use the [native solids guide](stage-3-native-solids.md) for reproduction,
+scope and numerical assumptions. The matched build runs the geometry
+checks with `build_solid=True` and also tests the original boundary-only
+path. The supported carriers, regularization rules and field contracts are
+the [same as Stage 2](stage-2-native-geometry.md#what-the-boundary-represents).
+
+The [OCCT body tests](../OCCT/src/ModelingAlgorithms/TKTopAlgo/GTests/BRepClass3d_ImplicitBody_Test.cxx)
+inspect the compound, solids, shells, faces and oriented edge uses returned
+by the [public API](../OCCT/src/ModelingAlgorithms/TKTopAlgo/BRepClass3d/BRepClass3d_ImplicitBody.hxx).
+The FreeCAD tests exercise these same builds through the document,
+background worker and viewport.
+
+| Test suite | Result on 2026-12-28 |
+| --- | --- |
+| FreeCAD 27.1 with the OCCT 8.1 development build | 121/121 passed in 2,291.47 s, including GUI and Draft checks on a private X display. All eight solid-mode entries ran, including the narrow-gap and two-period island checks in the sweep. |
+| Extended volume and seam test | After adding the 24 sphere cases, the runtime fixture and integration test passed 2/2 in 63.33 s. Both names also occur in the full run. The reported intervals and seam measurements matched a direct FreeCADCmd run. |
+| Umbrella, including the OCCT 7.9.3 compatibility build | 25/25 passed in 446.83 s. The OCCT 8 worker and kernel harness ran in separate processes. |
+| OCCT kernel within the umbrella run | 207/207 passed in 416.29 s across nine suites, including 20 solid and 23 trim tests. |
+| Separate OCCT test directory | The same 207 tests passed again in 412.62 s. |
+| Instrumented OCCT trim and body code | 43/43 passed in 220.15 s. AddressSanitizer, leak detection and UndefinedBehaviorSanitizer reported no failures. Instrumentation covered the 11 mixed trim and body source files in TKTopAlgo. |
+
+An additional check reopened six local FCStd examples in the command-line
+and GUI builds. Each restored its expected solid and shell counts. In
+the eight-island and [64-island](stage-3-native-solids.md#two-periods-along-each-axis)
+models, picking every island centre on screen returned distinct faces,
+each mapped to the correct solid. Exceeding the display triangle limit
+on edit cleared the previous solid, picks and bounds. Recovery produced
+one solid with 64 cavities.
+
+| Requirement | Evidence |
+| --- | --- |
+| Trim-conforming surfaces | The [shell audit](../OCCT/src/ModelingAlgorithms/TKTopAlgo/BRepClass3d/BRepClass3d_ImplicitBodyShells.cxx) matches every inter-face segment with the placed spline poles of its native edge. Each edge occurs in opposite directions on the two incident faces. Native vertices, parameters and conventional p-curves are checked. The display is disposable. No triangulation is attached to the native faces. |
+| Closure and orientation | The kernel checks vertex links, wire and patch connectivity, orientation against the equations, shell Euler characteristics and intersections. Independent signed crossings check nesting. Cases include a single closed field face, a solid inside a cavity, repeated layers and eight islands or eight cavities. [FreeCADCmd](../FreeCAD/src/Mod/Implicit/Tests/native_body_smoke.py) checks oriented surface incidence and signs of shell volumes through the resulting subobjects. |
+| Field-aware classification | Kernel tests remove the preview before queries. They check separate solid ownership, translated and rotated caps, verified two-sided brackets and facing sheets [closer than the query tolerance](stage-3-native-solids.md#close-sheets). The FreeCAD tests recheck rounded witnesses in world coordinates after rotations and translations up to 100 million mm. A 10 billion mm translation exceeds the precision budget in that test. Ambiguous cases return `TopAbs_UNKNOWN`. The [level sweep](../tests/freecad_occt8/trim_sweep.py) checks both material signs at 36 levels, including 64 successful builds, eight expected refusals and 504 native edge roots. At three levels close to the saddle it checks 450 boundary and 1,818 outside responses across individual islands and the union. A separate two-period check queries each island at every gyroid extremum. |
+| Geometry and tolerance | The [surface reference](../tests/freecad_occt8/trim_reference.py) checks roots and upload distances in both directions. The largest reported bound in the five-model, two-operation comparison was 0.073335 mm rounded up, including the upload. Additional checks include 60,000 carrier samples, 21,660 wall samples, 578 roots, 24 tilted-carrier comparisons and refinement to 0.025 mm. |
+| Independent material checks | The kernel requires a bracket per face, a separated region assignment, interior clearance and positive volume bounds per solid. Analytical volumes include a sphere, a bored sphere, a hemisphere in an oblique wedge, scaled cylinder intersections and nested layers. The [independent integrations](../tests/freecad_occt8/body_reference.py) use 11 gyroid models, both operations, 3,900 interior stock points, 1,515 points in bores and 4,389 analytic roots. A further [24 sphere cases](stage-3-native-solids.md#a-circular-seam-and-an-exact-volume) check exact spherical cap volumes and 7,041 native and displayed seam spans. The [measurements](stage-3-native-solids.md#reference-measurements) include checks on individual components. |
+| Controlled failure | Reversing the gradient during the shell check or shifting the field during the material check invalidates a closed surface. Other tests cover raw fields, empty shells, detached owners, crossings, ambiguous rays, nontransverse contacts, unsupported operands and work limits. Cancellation at each qualification phase is followed by a successful rebuild. An exact tangent circle remains separate from the shell edges. Empty and contact-only results have no solid and zero volume. Failed results expose no partial geometry. |
+| FreeCAD publication | [GUI tests](../FreeCAD/src/Mod/Implicit/Tests/native_trim_gui_smoke.py) check actual Coin buffers, layer visibility, picks, stale jobs, undo, redo, failed edits, restore and recovery. The [three examples](../examples/native_trim.py) query the selected solid before and after parameter changes and switching to Cut. FCStd saves the recipe and requalifies it on reopen. |
+
+Stage 3 qualifies a field-aware OCCT solid. Stage 4 adds the mapped
+names and supported Part operations described below. Arbitrary fields,
+conventional UV algorithms on field faces, unrestricted Part Booleans
+and exchange formats remain outside these guarantees.
+
+## Stage 4: seamless FreeCAD integration
+
+- Dedicated representation-aware geometry property, not arbitrary fields in
+  Part::Feature::Shape or just an opaque capsule/Python recipe.
+- Versioned topology persistence, ownership, restoration and migration tests.
+- Integrated semantic selection/snapping and meaningful subelement references.
+- Editing tools, live dependencies, recompute, undo/redo and failure invalidation.
+- Representation-aware cross-workbench dispatch with explicit consumer contracts.
+- Container/App::Link/placement handling; unsupported consumers fail safely.
+- End-to-end GUI tests across create/edit/select/save/reopen/undo/redo workflows.
+
+Manufacturing exchange (Stage 5) and nTop-scale compute/features (Stage 6) are
+outside this goal's completion boundary, but existing invariants and upstream
+licensing must be preserved. Stage 4 cannot be declared complete while Stage 2
+or 3 requirements remain missing or merely supported by narrow proxy tests.
+
+### Stage 4 verification
+
+The verification scope is the supported Stage 2 and 3 geometry together
+with the [FreeCAD consumer contracts](stage-4-freecad-integration.md#selections-and-consumers).
+The runs use the two fork builds on this workstation. GUI tests run on
+private Xvfb displays with separate configurations.
+
+| Requirement | Evidence |
+| --- | --- |
+| Owned representation | [TrimGeometry](../FreeCAD/src/Mod/Implicit/App/TrimGeometry.h) implements the persistent `Geometry` property and `Data::ComplexGeoData`. The [consumer checks](../FreeCAD/src/Mod/Implicit/Tests/native_trim_consumer_smoke.py) verify placed snapshots, detached copies, facet provenance, individual solid queries and refusal of implicit faces as Part shapes. |
+| Storage and migration | [Eight OCCT cases](../OCCT/src/ModelingAlgorithms/TKTopAlgo/GTests/BRepClass3d_ImplicitTrimIO_Test.cxx) exercise both sides, disconnected components, curved supports, placements, empty and contact cases, changed inputs, cancellation and malformed records including a valid checksum over inconsistent topology. The [FCStd test](../FreeCAD/src/Mod/Implicit/Tests/native_trim_persistence_smoke.py) checks file and inline storage, recipe migration, transactions, ownership after close, stale records, missing members, unsupported versions and deliberate repair. |
+| Restore failure and recovery | The [damaged-file GUI test](../FreeCAD/src/Mod/Implicit/Tests/native_trim_restore_gui_smoke.py) truncates one record while retaining a dependent graph and cached Part results. It checks immediate withdrawal of an annotation, a reference, an extrusion and a compound, then repairs, saves and reopens the chain. It removes the original source through a link and checks undo and redo. Healthy documents also keep these consumers unavailable during verification. |
+| Semantic selections | [LinkSub and LinkSubList](../FreeCAD/src/Mod/Implicit/Tests/native_trim_reference_smoke.py) follow mapped elements after a radius edit and reordering of the source shell. The same test checks old numeric suffixes, eight separate islands, copying, changing sides, failure and recovery after reopening. [GUI selection](../FreeCAD/src/Mod/Implicit/Tests/native_trim_workbench_gui_smoke.py) follows an edge that changes index. |
+| Viewport feedback | The [mouse test](../FreeCAD/src/Mod/Implicit/Tests/native_trim_highlight_gui_smoke.py) checks 18 hover and click sequences using Qt events and framebuffer comparisons. It covers the implicit face, a cap, a physical edge, a vertex, an instance with visible and hidden source, a contact circle and an isolated point. It checks control of the shared coordinate range on whole-object selection, instance isolation and clearing after layer changes, including under a stationary mouse. Direct visibility changes and the Space command preserve highlights for retained picks. The test compares the rendered pixels before and after toggling the source or its link. |
+| Shell and solid selection | The same test clicks all eight islands through a rotated link, checks their independent highlights, follows one solid through an edit and drops it on changing sides. A clipping plane exposes an inner wall. The test compares the solid's highlight with the union of the shell highlights. The [consumer test](../FreeCAD/src/Mod/Implicit/Tests/native_trim_consumer_smoke.py) checks face, edge and vertex membership, all eight cavities, mapped instance paths and refusal on boundaries and contacts. |
+| Snapping | [Finite intersections](../FreeCAD/src/Mod/Implicit/Tests/native_trim_intersection_smoke.py) check segment direction, holes, clipping, tangencies, precision, placed snapshots and two crossings on one of eight islands. [Draft](../FreeCAD/src/Mod/Implicit/Tests/draft_intersection_gui_smoke.py) checks both hover orders, a rotated instance, hidden source, visibility changes, an edited sphere and stale selections. The existing [native trim GUI test](../FreeCAD/src/Mod/Implicit/Tests/native_trim_gui_smoke.py) covers surface, edge and vertex picks. |
+| Live references and measurement | [Measure](../FreeCAD/src/Mod/Implicit/Tests/native_trim_measure_smoke.py) checks position, length, area and distance across rotated links, unsafe coordinate magnitudes and recovery. The [GUI command](../FreeCAD/src/Mod/Implicit/Tests/native_trim_measure_gui_smoke.py) creates actual annotations, withdraws invalid results and checks them again after reload. A [live reference](../FreeCAD/src/Mod/Implicit/Tests/native_trim_consumer_smoke.py) supplies a conventional face to a Part extrusion. |
+| Editing and recompute | The [task panel test](../FreeCAD/src/Mod/Implicit/Tests/native_trim_editor_gui_smoke.py) uses the real buttons, pixels and scene paths. It checks private Apply, cancellation, invalid parameters, one-step commit, undo, redo, a linked edge, FCStd reopen, a competing transaction and document closure during work. The [workbench test](../FreeCAD/src/Mod/Implicit/Tests/native_trim_workbench_gui_smoke.py) also checks shared fields and expression locks. |
+| Placement | [Container checks](../FreeCAD/src/Mod/Implicit/Tests/native_trim_placement_smoke.py) exercise nested Parts, moving the result independently, shared transforms, exact lattice coincidences, link chains, LinkTransform and positive uniform input scale. They reject unsupported scales and instance types. Measure and Part references check the same placed endpoints. |
+| Part dispatch and safe rejection | [Conventional feature tests](../FreeCAD/src/Mod/Implicit/Tests/native_trim_part_dispatch_smoke.py) cover eight operations, mixed containers, links, stale output removal and recovery. GUI commands reject unsupported Compound and Section inputs before creating a feature. Two ordinary boxes in the same Part still give a 600 mm³ intersection. |
+| Composition | [Material tests](../FreeCAD/src/Mod/Implicit/Tests/native_trim_material_smoke.py) check both orders, contained reverse Cut, three same-field operations, a drilled carrier, analytic volume intervals and unsuitable inputs. The [GUI chain](../FreeCAD/src/Mod/Implicit/Tests/native_trim_material_gui_smoke.py) uses actual Part commands in a placed Part and through a link. It checks cancellation, edits, resource exhaustion, invalidation of the chain, recovery and restoration. |
+| End-to-end examples | The [references demo](../examples/native_references.py) changes a measured edge from 6.201 to 6.220 mm and updates a conventional extrusion. The [material demo](../examples/native_material.py) resizes a through-bore. Both verify undo and redo. Six earlier Stage 3 files were also opened, migrated to new files and reopened without changing the originals. All 204 face and solid keys matched. |
+
+#### Recorded runs
+
+On 2026-12-29 the umbrella suite passed **25/25** in 479.97 s, including
+the OCCT 7.9.3 compatibility process. One entry ran the **215/215**
+kernel cases against the separate 8.1 fork in 448.945 s. These ten suites
+include 20 body, 23 trim and eight topology archive cases.
+
+The matched FreeCAD suite passed **140/140** distinct tests. The first
+batch ran tests 1–105 in 1,267.63 s. The second ran tests 106–140 in
+1,345.30 s, including two repeated runtime checks. Only the 140 unique
+names count toward the total. These include all 121 Stage 3 entries, 17
+additional Stage 4 workflows and two optional tests for [ordinary FreeCAD
+models](../tests/freecad_occt8/standard_consumers.py).
+
+The two optional tests run 11 upstream suites with the native module present.
+All **527 command-line and 81 GUI tests** passed. They cover Part, Mesh,
+documents, restore, recompute, group visibility and links. The isolated
+profile hides the navigation cube during `TestViewProviderLink` so its
+non-white pixel bounds measure only the linked part. The original image
+assertions run unchanged. The [registration file](../tests/freecad_occt8/CMakeLists.txt)
+specifies the runtime fixtures, success markers and timeouts.
+
+Separate runs exercised eight command-line and six GUI workflows with
+fine-grained recompute enabled. Removal, undo and redo also cleared and
+restored the dependent outputs after deleting the gyroid or its link
+in the measured file and the bore, intermediate Common or source gyroid
+in the drilled file. Saving before initial verification preserved the
+pending topology record. Saving during an edit's background recompute
+stored the changed recipe with empty geometry. Reopening rebuilt the
+live measurement, cap extension and chained Cut from those edited inputs.
+Two open documents with identically named gyroids were also exercised
+with overlapping edits, undo, redo, closing and reopening.
+
+An isolated AddressSanitizer and UndefinedBehaviorSanitizer build ran the
+**51/51** body, trim and archive cases with leak detection. In addition,
+11 instrumented FreeCAD worker and module translation units ran **8/8**
+command-line workflows against the instrumented OCCT code. The latter run
+disabled leak detection for the embedded interpreter. These checks cover
+the selected native code. They do not instrument every FreeCAD library
+or the GUI.
+
+Additional upstream regressions passed all 39 C++ Measure tests in six
+suites, four tree selection tests, nine rubber-band selection tests and
+seven Coin snapshot tests. The snapshot tests compared 40 rendered images,
+including 11 Part display cases.
+
+One separate [upstream color test](../FreeCAD/src/Mod/Test/TestSelectionVisual.py)
+failed in both safe mode and a fresh ordinary profile. On a conventional
+Part plane the difference between selected and hovered colors was 0.02745
+under Xvfb. The test requires more than 0.15. All three tests in that
+file passed with an isolated profile using orange hover (`#ff9f22`) and
+blue selection (`#005bff`). The defaults, upstream tests and user preferences
+were left unchanged. The native viewport checks used the default colors.
+
+The solid and boundary suites reran the geometry checks on this build.
+Across the ten main reference cases the maximum reported surface bound
+was **0.073335 mm**, rounded up. Each level sweep returned 64 checked
+results and eight expected refusals. The volume tests compared separate
+reference integrals with the reported enclosures for 22 models.
+
+The material tests compared **12,240** classifications against independent
+equations. The maximum reported geometric bound in those cases was
+**0.070047 mm**, rounded up. This is separate from the [two-direction
+geometry measurements](stage-2-native-geometry.md#reference-measurements)
+and from interval width in mm³. In a separate launch check each of eight
+example documents opened in a fresh FreeCAD process. All 12 saved native
+properties reached `restored` with fresh validation, including the
+64-island model. Both [Python console examples](stage-4-freecad-integration.md#python-console)
+also ran on the reopened documents. Changing the field updated the live
+edge reference while its detached copy retained the old length.
+
+In a separate GUI check, the context menu expanded a picked face, edge
+and vertex to the enclosing shell and then solid. Using the saved views
+of the 8- and 64-island examples, mouse clicks selected **72 distinct
+solids**. Each passed its own centre classification and had a positive
+volume interval. All **144 shell and solid references** survived another
+save and reopen. A clipping plane exposed each of the eight cavities in
+the Common example. At every cut, the solid highlighted exactly the union
+of the visible shell pixels.
+
+## Earlier milestone reports
+
+These entries describe the state at each increment. The verification
+tables above define the supported boundary, solid and FreeCAD workflows.
 
 [Cylinder background jobs](native-cylinder-jobs.md) now privately requalify and
 preview serialized graphs on the same bounded worker as box jobs. Document
@@ -158,48 +398,7 @@ Milestone 85 adds restricted standard Part Common/Cut dispatch with private
 worker staging and atomic source/solid publication. This does not discharge
 general Boolean dispatch, curved operands or native-solid composition gates.
 
-This is the six-stage overview agreed with the user, not the differently
-numbered original prototype phases. The goal is **active**, not achieved by
-the restricted mixed-box prototype. Preserve its full scope across increments.
-
-## Stage 2: mixed Boolean topology
-
-- Shared box-edge roots and open-contour joining across adjacent faces.
-- Multiple/nested boundary loops; retained-region splitting and cap construction.
-- Curved conventional B-Rep operands, not only axis-aligned boxes.
-- Field-aware intersection, splitting/classification/history and dispatch;
-  explicit tangent/singular/ambiguous failure policies, no guessed topology.
-- Numerical error budgets recorded against the 0.1 mm geometric target.
-
-Evidence must include both operations and operand order, independent geometric
-reference checks, shared edge/vertex identity, orientation, cap validity,
-placement/scale cases, degeneracy/resource failures and source immutability.
-
-## Stage 3: usable native solids
-
-- Trim-conforming surface meshes match the native boundary seams.
-- Closed-shell construction, orientation and field-aware solid classification.
-- Implicit-aware topology and geometric validation before claiming valid solids.
-- Supported positive and negative cases tested; mesh incidence alone is not
-  evidence for a native CAD solid or global geometric error.
-
-## Stage 4: seamless FreeCAD integration
-
-- Dedicated representation-aware geometry property, not arbitrary fields in
-  Part::Feature::Shape or just an opaque capsule/Python recipe.
-- Versioned topology persistence, ownership, restoration and migration tests.
-- Integrated semantic selection/snapping and meaningful subelement references.
-- Editing tools, live dependencies, recompute, undo/redo and failure invalidation.
-- Representation-aware cross-workbench dispatch with explicit consumer contracts.
-- Container/App::Link/placement handling; unsupported consumers fail safely.
-- End-to-end GUI tests across create/edit/select/save/reopen/undo/redo workflows.
-
-Manufacturing exchange (Stage 5) and nTop-scale compute/features (Stage 6) are
-outside this goal's completion boundary, but existing invariants and upstream
-licensing must be preserved. Stage 4 cannot be declared complete while Stage 2
-or 3 requirements remain missing or merely supported by narrow proxy tests.
-
-## Current evidence
+## Earlier integration evidence
 
 [Local mathematical-face Near snapping](native-face-snapping.md) now checks an
 OCCT projection with stationarity, distance and admissible sign brackets. Planar

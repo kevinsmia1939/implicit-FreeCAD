@@ -1,7 +1,90 @@
 # Try the native build
 
-New: [restricted native gyroid/Part-box intersection and subtraction](native-mixed-box.md)
-in the OCCT 8 build. The **Native gyroid/box demo** command previews planar caps
+## Try the integrated workbench
+
+From the repository root, start either example in the matching OCCT 8 build.
+
+```bash
+bash tools/launch_demo.sh --native-references
+```
+
+Double-click **Editable gyroid**, change **Gyroid level** to **0.24**,
+then choose **Apply** and **OK**. The second instance, measured edge
+and orange cap extension update together. Try Undo and Redo, save as
+FCStd and reopen. Allow time for the native checks to finish.
+
+```bash
+bash tools/launch_demo.sh --native-material
+```
+
+Select **Bore** and change **Radius** to **1.2 mm**. The final cut's
+volume interval should move from about 124–128 to 117–121 mm³.
+The [Stage 4 guide](stage-4-freecad-integration.md) explains how to
+build these models, link a conventional cap and use the Part commands.
+
+## Build and inspect native solids
+
+Start the [Stage 3 gyroid](stage-3-native-solids.md) in the OCCT 8 build.
+
+```bash
+bash tools/launch_demo.sh --native-gyroid --solid
+```
+
+Select **Gyroid material** in the tree. Check **Solid Validated** and the
+**Solid result** values in the Data tab. The default has one shell and one
+solid. Set **Volume Tolerance** to 1 mm³ to narrow the volume interval
+around 500 mm³. Set **Iso Value** to 1.42. Common now has one solid with
+nine shells. Switch to Cut for eight islands. Click a face, then
+right-click and choose **Select Containing Solid** to highlight
+[one island](stage-4-freecad-integration.md#pick-one-solid-or-shell).
+Return the level to 0 for the original topology.
+
+Try the linked versions with `bash tools/launch_demo.sh --native-trim --solid`
+or `bash tools/launch_demo.sh --native-plate --solid`. These create a
+**Trimmed material** feature. Edit the linked cylinder radius or bore radius
+to rebuild. To enable the same validation on an existing mixed boundary,
+set **Build Solid** in the Data tab.
+
+## Inspect the boundary
+
+For [Stage 2 native geometry](stage-2-native-geometry.md), open the same
+editable 10 mm gyroid in boundary mode.
+
+```bash
+bash tools/launch_demo.sh --native-gyroid
+```
+
+To start with an empty document, launch `./build-freecad-occt8/bin/FreeCAD`
+and click **Add gyroid** in **Implicit Modelling**. The first menu entry creates
+the same boundary. Select the object and change **Period** to 5 mm to see
+two periods along each edge. Try the [cylinder example](implicit-modelling-workbench.md#trim-a-cylinder).
+Choose **Add native gyroid solid** in the drop-down for the older, separately
+validated four-object model.
+
+To open an editable mixed example directly, run this from the repository root.
+
+```bash
+bash tools/launch_demo.sh --native-trim
+```
+
+In the tree, expand the result if needed. Set **Cylinder → Radius** to 2 mm
+and switch **Native Common boundary → Operation** to **Cut**. The resulting
+geometry updates from the same two inputs.
+
+For a conventional **Part** model with two linked cuts, open the
+[drilled plate](implicit-modelling-workbench.md#edit-a-drilled-plate).
+
+```bash
+bash tools/launch_demo.sh --native-plate
+```
+
+Expand **SecondCut** and **FirstCut**, then edit **FirstBore → Radius**.
+Try 0.85 mm. The cut features and mixed boundary recompute in sequence.
+
+## Earlier demonstrations
+
+The OCCT 8 build also provides the [restricted native gyroid/Part-box intersection and subtraction](native-mixed-box.md).
+The **Native gyroid/box demo** command previews planar caps
 and seams, not a complete implicit surface mesh or a validated Part solid.
 The **Native zero-gyroid/box demo** also exercises open contours across box edges.
 

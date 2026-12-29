@@ -1,27 +1,298 @@
 # Development handoff
 
-Last updated: 2026-11-10. This file is the entry point for a developer or coding
-agent continuing the project. Read [`PROGRESS.md`](PROGRESS.md) for the latest
-FreeCAD GUI, live Part dependencies, native projection/probes/quality, ray queries, background meshing,
-benchmarks and OCCT core increments.
-The user has authorized implementation, commits and pushes in both core source
-trees. This file records the state of the code, not a claim
-that all goals in the original brief are complete.
-[`DEVELOPMENT_STAGES.md`](DEVELOPMENT_STAGES.md) maps the original phases to
-delivered prototypes and explicit remaining production/kernel acceptance gates.
+Updated 2026-12-29. Start with the [Stage 4 FreeCAD workflow](stage-4-freecad-integration.md),
+[acceptance evidence](stage-4-acceptance.md#stage-4-verification),
+[solid guide](stage-3-native-solids.md) and [boundary contract](stage-2-native-geometry.md).
+The entries from milestone 114 back describe earlier states of the project.
+Their pauses, test counts and next steps are historical.
 
-Latest GUI increment: [Implicit Modelling workbench](implicit-modelling-workbench.md)
-adds an icon-driven editable 10 mm cube gyroid using compiled `Implicit::Feature`.
-Saved expressions connect Length/Width/Height to DomainMax. The legacy workbench
-is retained. A user-directory entry point is deployed under the requested
-`~/.local/share/FreeCAD/v27-1/Mod/ImplicitModelling`; it requires the fork runtime.
-The user has now resumed the full through-Stage-4 goal. The separate OCCT
-solid-geometry work now uses a private segment spatial index; the previously
-budget-exhausted targeted case passes without weakening the geometry checks.
-See [restricted native solids](native-solids.md) for the new actual-solid
-construction policy, owned FreeCAD API and the remaining GUI/persistence gates.
-Do not infer Stage 4 completion from this restricted factory or GUI increment.
+## Milestone 115 — Stage 4 FreeCAD integration
 
+**Published revisions.** The Stage 2–4 gitlinks pin FreeCAD
+`14057225ac` on `feature/native-implicit` and OCCT `bb148e22cf` on
+`feature/implicit-distance`. Use `git submodule update --init --recursive`
+on a fresh checkout. Preserve upstream licenses and history. Push the
+native branches before updating the gitlinks in future releases.
+The implementation, documentation and tests used AI assistance.
+The Python addon and standalone engine are separate prototypes.
+
+**Try it.** Use `build-freecad-occt8/bin/FreeCAD` and **Implicit Modelling**.
+**Add gyroid** makes one editable 10 mm boundary. Enable **Build Solid**
+to request Stage 3 material. Double-click to preview edits with **Apply**.
+**OK** commits one undo step. The earlier **Add native gyroid solid**
+command still creates a source, box, boundary and solid.
+
+- `bash tools/launch_demo.sh --native-references` creates a measured
+  gyroid, a rotated linked instance and a Part extrusion driven by its
+  top cap. Change level 0.23 to 0.24. The edge length should grow from
+  6.201 to 6.220 mm.
+- `bash tools/launch_demo.sh --native-material` clips the gyroid to
+  a cylinder, then drills the material. Change **Bore → Radius** from
+  1 mm to 1.2 mm. At 1.25 mm tangency prevents a qualified result.
+- Eight editable files and a guide are available locally under
+  `build-freecad-occt8/Stage4-examples/` and in
+  `build-freecad-occt8/Stage4-examples.zip`. The six previous Stage 3
+  documents were left intact. The launchers build fresh documents.
+  In **Eight-Islands** or **Sixty-Four-Islands**, click one curved face,
+  then right-click to [select its shell or solid](stage-4-freecad-integration.md#pick-one-solid-or-shell).
+  The saved views separate the islands for picking.
+
+**Source map.** In the OCCT fork, `BRepClass3d_ImplicitTrimIO` under
+TKTopAlgo stores the primitive and shared topology in a bounded versioned
+record. The owner adopts decoded topology only after correspondence with
+a new native construction. This always costs a qualification pass. A
+restored graph alone has no classifier or validity.
+
+In FreeCAD start in `src/Mod/Implicit`.
+
+- `App/TrimGeometry.cpp` owns `PropertyNativeTrimGeometry`, FCStd schema
+  2 and placed `ComplexGeoData`. `App/TrimNaming.cpp` supplies the mapped
+  identities. `Implicit.nativeTrimStatus(obj)` reports pending, restored,
+  rebuilt, built, empty or damaged state. `ImplicitTrim.repair(obj)`
+  explicitly discards a damaged record and rebuilds from the inputs.
+  Keep the original file until the repaired result is checked.
+- `ImplicitTrim.py` and `ImplicitTrimGui.py` own live recipes, private
+  requests, scene buffers, mapped picking and publication. `ImplicitTrimEdit.py`
+  stages edits. `ImplicitOperands.py` resolves link and container frames.
+  `ImplicitMaterial.py` reduces compatible operations to a conventional
+  carrier Boolean in `App/TrimCarrier.cpp` followed by full native checks.
+  The generic Boolean code only sees ordinary supports.
+- `ImplicitSelection.py` maps live Coin nodes to individual elements.
+  Keep node identity stable across hover and click. `getNodeId()` changes
+  when a selection action touches a node. A linked instance supplies its
+  own switch above the shared scene. The view uses PartGui's display
+  nodes with explicit Coin details. `SoBrepPointSet` respects both
+  `startIndex` and `numPoints` so selection cannot draw surface samples
+  as vertices. Keep the displayed snapshot until all mapped selections
+  have been removed from the scene. The document property can already
+  be empty at that point. Use `Gui.Selection.updateSelection` for
+  highlights when visibility changes. Space hides the display switch
+  before notifying the view provider. A property edit can arrive in the
+  opposite order. The selection action must reach the old display mode
+  in both cases. Test this with `implicit_occt8_gui_trim_highlight`.
+  `ImplicitConsumers.Selection.containing_path` follows face incidence
+  through shells to the material owner, retaining the selected link path.
+  `ImplicitTrimGui.py` groups existing faces under native shell and solid
+  selection roots. `ImplicitWorkbench.py` exposes the two commands only
+  when the matched solver is available.
+- `ImplicitConsumers.select` resolves a selected snapshot and lists its
+  supported operations. `ImplicitReference.create` publishes a linked
+  Part copy of an edge, vertex or conventional cap. Whole native results
+  and field faces stay outside `Part::Feature::Shape`. See the [limits
+  on further Booleans](stage-4-freecad-integration.md#choose-a-boolean).
+- Core changes include `App::DeferredRecompute` during restore and
+  recompute, Part's representation and measurement interfaces, Measure
+  result visibility, Draft snapping and Mesh input validation. When an
+  input becomes unavailable, supported consumers must withdraw stale
+  geometry and retry after publication. Preserve the checks for damaged
+  FCStd, competing transactions, stale mapped names and invalid links.
+
+**Build and verification.** The Stage 3 toolchain below still applies.
+Use the [matched build](stage-2-native-geometry.md#rebuild-and-verify) and
+[Stage 4 tests](stage-4-freecad-integration.md#rebuild-and-verify).
+Reconfigure OCCT after changing source manifests. Rebuild dependent
+FreeCAD modules together with two compile jobs and one link job. Keep
+the compatibility fork `build-freecad-implicit/bin/FreeCADCmd` on OCCT
+7.9.3 isolated from the matching 8.1 headers and libraries. After
+upstream changes refresh `PartScripts`, `MeasureScripts`, `MeshScripts`,
+`MeshTestData` and `TestSources` to avoid running obsolete test files.
+Use `IMPLICIT_MIGRATION_STANDARD_TESTS=ON` to include the ordinary
+FreeCAD suites in the migration harness.
+
+The [verification matrix](stage-4-acceptance.md#stage-4-verification)
+records 140/140 tests on the matching build and 25/25 in the umbrella
+suite, including 215 kernel tests. The maximum reported surface bound
+for the ten main reference cases was 0.073335 mm within the 0.1 mm
+target. One additional upstream test of hover contrast on an ordinary
+plane misses its threshold on the default Xvfb profile. All three of
+those tests passed with separate high-contrast settings. The native
+viewport tests use default colors.
+
+The remaining
+[roadmap](roadmap.md#next-stages) leaves manufacturing exchange and
+larger-scale computation for separate stages. A native material interval
+does not qualify generic tools, third-party workbenches or export.
+
+## Milestone 114 — validated native solids
+
+The local working trees still use the base revisions recorded in milestone
+113. The two native branches, umbrella tests, examples and guides belong
+together. Preserve upstream licensing and history. If publishing, update the
+OCCT and FreeCAD branches before committing their parent gitlinks.
+
+The Stage 3 build uses openSUSE Tumbleweed x86-64, GCC 16.2.1, CMake
+4.5.1, Ninja 1.13.2, ccache, Python 3.13.18, Qt 6.12.1, PySide6 and
+Shiboken6 6.12.0. The fork's FreeCAD 27.1 development build has GUI,
+Part, Draft and Implicit enabled with FEM and BIM disabled. Use its
+`build-freecad-occt8/bin/FreeCADCmd` and `build-freecad-occt8/bin/FreeCAD`
+for these features. The tool versions in earlier reports are historical.
+
+- **Run** `bash tools/launch_demo.sh --native-gyroid --solid`. Use
+  `--native-trim --solid` for a linked cylinder and `--native-plate --solid`
+  for a plate drilled by two Part cuts. **Add gyroid** keeps the single
+  editable boundary as the default. Set **Build Solid** on it or enable
+  **Build solid** in the mixed Common or Cut task. The earlier four-object
+  factory and the standalone prototypes are separate paths.
+- **Inspect** the Data tab for **Solid Validated**, the counts, the length
+  bounds and the material volume interval. The default 10 mm gyroid has
+  one region and volume 500 mm³. At level 1.42, Cut has eight solids and
+  Common has one with eight cavities. The [two-period case](stage-3-native-solids.md#two-periods-along-each-axis)
+  at level 1.49 has 64 islands in Cut and 64 cavities in Common.
+  The six local, editable examples live in `build-freecad-occt8/Stage3-examples/`
+  with an archive in `build-freecad-occt8/Stage3-examples.zip`. The launchers
+  create fresh documents without those files.
+- **OCCT** implements `BRepClass3d_ImplicitBody` in TKTopAlgo.
+  `BRepClass3d_ImplicitBodyShells.cxx` checks native and surface incidence, common
+  spline spans, p-curves, orientation, connected patches and vertex links.
+  `BRepClass3d_ImplicitBodyEnclosures.cxx` tests intersections and nesting, then
+  constructs a separating partition for the material regions. The contact
+  predicates share the kernel's arithmetic policy. `BRepClass3d_ImplicitBodyMaterial.cxx`
+  checks both sides of each face and integrates the bounded inequalities.
+  See the [complete file links](stage-3-native-solids.md#how-the-kernel-qualifies-material).
+  `BRep_Tool::IsClosed` recognizes a single closed trimmed implicit sheet
+  with no wires. An empty shell or raw field cannot use this exception.
+- **Queries** use the frozen field and supports. An interior witness names
+  its material component. Selected-solid queries need their own witness
+  pair or an exclusion proof when a tolerance ball reaches a different
+  component. The kernel tests remove the preview before classification.
+  Inputs, native root shapes and region assignments belong to the same
+  construction. Treat its native geometry as read-only.
+- **FreeCAD** uses `ImplicitOCCT.native_body`, `inspect_trim` and
+  `query_trim_solid`. `ImplicitTrim.create_gyroid` and `ImplicitTrim.create`
+  take `build_solid=True`. `NativeTrim.cpp` owns qualification on the
+  worker. `TrimBindings.cpp` exposes reports and queues requests.
+  `TrimGeometry.cpp` exposes `Shell1` and `Solid1`, including the placed
+  `Implicit.classifyNative` path. `ImplicitTrim.py` and `ImplicitTrimGui.py`
+  guard publication against cancelled, failed or superseded builds.
+  FCStd restores the recipe and reruns the checks. No success flag, mesh
+  or raw owner establishes validity after reload.
+- **Accuracy** retains the 0.1 mm geometric target, including rounding on
+  display upload. Volume tolerance controls absolute interval width in
+  mm³. Zero chooses 1% of the padded carrier box volume in the construction
+  frame. Small components can have much wider relative intervals. Contact
+  metadata can survive without a solid. Empty material has zero volume.
+  Unresolved cases and exhausted work limits return diagnostics.
+- **Build and verify** with the [matched build](stage-2-native-geometry.md#rebuild-and-verify)
+  and [solid checks](stage-3-native-solids.md#rebuild-and-verify). Use two
+  compile jobs and one link job for FreeCAD. Reconfigure OCCT after
+  changing `FILES.cmake`. Build TKTopAlgo and TKBO, the native test
+  executable, `ImplicitGui`, `_ImplicitOCCT`, `ImplicitScripts` and the
+  fork's binaries. Keep OCCT 8.1 and the 7.9.3 compatibility process
+  isolated. The [verification record](stage-4-acceptance.md#stage-3-verification)
+  maps the tests to the requirements and links the measurement scripts.
+  The matched FreeCAD suite passed 121/121. A focused rerun after adding
+  the sphere intersection checks passed 2/2. The umbrella passed 25/25,
+  including 207/207 kernel cases. The new body and trim code also passed
+  43/43 tests with address and undefined behaviour sanitizers enabled.
+  The largest surface bound in the five-model, two-operation comparison
+  was 0.073335 mm rounded up, including display upload.
+
+**Scope** includes field-aware Common and carrier-first Cut for the
+[documented inputs](stage-2-native-geometry.md#what-the-boundary-represents).
+The next integration gate remains paused. Persistent mixed topology, stable
+references across edits, broader consumers and container support still
+need their own checks. Keep arbitrary fields out of `Part::Feature::Shape`.
+A checked native solid does not imply support for conventional UV tools,
+further arbitrary Booleans or manufacturing exchange.
+
+## Milestone 113 — native mixed boundaries and editable gyroid
+
+This development workspace is based on umbrella `2455d77b7`, FreeCAD
+`5868c36630` on `feature/native-implicit` and OCCT `9944ab1fdb` on
+`feature/implicit-distance`. The two native working trees contain the new code.
+Keep them together with the parent tests, examples and documentation.
+Publish updated submodule branches before updating the parent gitlinks.
+
+- **Try it** with `build-freecad-occt8/bin/FreeCAD` and **Implicit Modelling →
+  Add gyroid**. The first menu item creates one editable 10 mm cube
+  `Implicit::NativeTrimFeaturePython`. The older four-owner solid factory and
+  field-only preview remain in the menu. Run `bash tools/launch_demo.sh --native-gyroid`
+  for the one-object example, `--native-trim` for a linked cylinder Common
+  or `--native-plate` for two linked conventional Part cuts. Change a radius
+  or switch to Cut. The local development build has three editable FCStd
+  examples in `build-freecad-occt8/Stage2-examples/`. The launchers build
+  fresh examples from source and do not depend on these local files.
+- **OCCT** uses `Geom_ImplicitDifferentialBounds`, `BRep_TImplicitRegion` and
+  `BRepClass3d_ImplicitTrim`. The latter lives in TKTopAlgo and separates
+  input checks, subdivision, connectivity, assembly, through-bores,
+  separating covers and analytic contacts. The local motion index in
+  `BRepClass3d_ImplicitTrimCover.cxx` keeps close sheets separate. The
+  classifier solves acute active constraints together and verifies the
+  proposed witnesses against the original equations.
+  Inspect `Result::History`, `FaceComponents`, `FaceRegions`,
+  `EdgeFaces`, the geometry error bounds and `Result::Query`. Shared curves
+  are bounded degree-one splines. Normalized chord-length knots keep short
+  spans valid on conventional wires. Their knots stay out of the topology.
+- **FreeCAD** writes private carrier snapshots in `App/TrimBindings.cpp`
+  and reads them in `App/NativeTrim.cpp`.
+  `TrimDisplay.cpp` checks the actual binary32 coordinates, orientation and
+  contacts, including after any local rounding adjustment near a saddle.
+  `TrimGeometry.cpp` provides the transient geometry property and
+  native subobjects. `TrimBindings.cpp` backs `ImplicitOCCT.py`.
+  `ImplicitTrim.py` owns document recipes, placements and invalidation.
+  `ImplicitTrimGui.py` manages asynchronous work and the Coin scene.
+  Appearance edits reuse the audited surface buffers. Coin switches hide
+  chart seams and physical edges independently. The pick map follows the
+  visible layers. After opening a file, let the viewer redraw before a
+  scripted screenshot so its clipping planes include the rebuilt geometry.
+  The optional **Show Contacts** layer uses `trim_contact_display` and
+  separate `ContactVertex` and `ContactEdge` picks.
+  `ImplicitSelection.py` shares hit mapping with the existing cylinder view.
+  `ImplicitPartBoolean.py` dispatches supported Part Common and solid-first Cut.
+- **Check the build** with the [exact commands](stage-2-native-geometry.md#rebuild-and-verify).
+  Reconfigure OCCT after changing a `FILES.cmake` manifest. Build TKTopAlgo
+  and TKBO in `build-occt-implicit`. Use the matched `build-freecad-occt8`
+  with two compile jobs and one link job. After an upstream ABI change,
+  rebuild stale GUI modules including Measure, Part, Draft and their dependencies.
+  A stale Measure library previously caused a shutdown double free.
+  After the host moved to Boost 1.93, clearing `Boost_DIR` and
+  `boost_*_DIR` with CMake's `-U` option picked up the new package.
+  Rebuild modules that linked against the old libraries as well as the
+  executables. Keep the OCCT 7.9.3 compatibility process in
+  `build-freecad-implicit` isolated.
+- **Verification** covered all 113 registered FreeCAD and OCCT 8 checks
+  across a full run and a focused rerun. All 25 umbrella tests also
+  passed, including the 187 linked OCCT cases in eight suites. See the
+  [verification record](stage-4-acceptance.md#stage-2-verification) for
+  the run breakdown. The kernel suite includes 23 mixed-trim tests and
+  eight sphere tests.
+  Common and Cut both distinguish gyroid roots 0.077343 mm apart.
+  Independent equation checks cover five models and both signs, measuring
+  from the equations to the display and back to mathematical roots.
+  The largest reported surface bound for the ten cases, rounded up
+  including the display upload, was 0.073335 mm.
+  Six additional carriers exercise 60,000 independent classifications,
+  21,660 wall samples and 578 intersection checks. The tilted carrier
+  comparison merges chart cuts before comparing equivalent construction
+  paths. A different choice of longitude can change local subnames.
+  The GUI regression reads back actual Coin buffers and tests picking
+  with layers hidden. Draft checks surface, edge and vertex snaps.
+  `tests/freecad_occt8/trim_sweep.py` checks Common and Cut at 36 levels,
+  including all twelve box edges and failure near the singular levels.
+  The [reference table](stage-2-native-geometry.md#reference-measurements)
+  records native topology, numerical bounds and sample distances. Use the
+  migration tests with GUI and Draft enabled and a private X display.
+- **Scope** is the retained material boundary. Keep fields authoritative and
+  display buffers disposable. FCStd saves the recipe. A successful trim
+  does not establish a validated solid, stable subnames across edits or
+  arbitrary UV consumer support. Reject unresolved singularities, unsupported
+  carriers, ambiguous components and exhausted budgets without partial results.
+
+The [Stage 3 solid checks](stage-4-acceptance.md#stage-3-verification) in
+milestone 114 build on this boundary. The original
+[prototype stages](DEVELOPMENT_STAGES.md) and [earlier progress](PROGRESS.md)
+use different numbering.
+
+## Milestone 112 — sphere point contacts
+
+`BRep_ImplicitSphereOps::ClassifyContact` uses exact product sums on binary64
+inputs to distinguish internal and external tangencies from ambiguous gaps.
+`TangentBoolean` preserves an isolated native contact vertex, regularized
+Common, Fuse or Cut boundaries and face provenance. The original `Boolean`
+still rejects tangencies. A point-only Common has no volume faces. Touching
+shells can be non-manifold. The linked OCCT harness passed all eight sphere
+tests. The matched FreeCAD API exposes `ImplicitOCCT.sphere_contact`.
+See [sphere operations](native-sphere-operations.md).
 
 ## Milestone 111 — asynchronous cylinder viewport
 

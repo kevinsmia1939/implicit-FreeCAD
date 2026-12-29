@@ -1,5 +1,38 @@
 # Core integration plan for an nTop-class FreeCAD
 
+## Current Stage 2 through Stage 4 implementation
+
+The [native geometry guide](stage-2-native-geometry.md) covers the implemented
+OCCT and FreeCAD interfaces. `BRepClass3d_ImplicitTrim` owns the native
+construction and checks. FreeCAD supplies guarded dispatch, a geometry
+property, an editable recipe and selectable display. The field definition
+survives save and reopen. A private adaptive preview serves the viewer.
+
+[Native material solids](stage-3-native-solids.md) use the
+`BRepClass3d_ImplicitBody` builder in TKTopAlgo. It checks the stored
+geometry against the shared trim, builds oriented shells with cavities and
+qualifies each material region. A private classification partition and
+analytic volume intervals support both the aggregate result and individual
+solids. The FreeCAD feature exposes this path through **Build Solid**.
+[Stage 4 integration](stage-4-freecad-integration.md) keeps the shared graph
+in `Implicit::PropertyNativeTrimGeometry`. OCCT's
+`BRepClass3d_ImplicitTrimIO` stores bounded, versioned topology. The
+application requalifies it against the current recipe. The field, carrier
+and native graph have separate ownership from the transient preview.
+Mapped names and complete placed paths support selections and link
+properties. The document withdraws dependent results when an asynchronous
+input is unavailable.
+
+Part consumes a conventional copy only for a supported subelement.
+Composition of qualified material runs conventional Booleans on private
+carrier copies, then applies the field and the native construction checks
+again. Draft, Measure and Mesh have distinct [consumer contracts](stage-4-freecad-integration.md#selections-and-consumers).
+The [acceptance matrix](stage-4-acceptance.md#stage-4-verification)
+records the tests. The following notes describe earlier design decisions
+and increments.
+
+## Earlier integration work
+
 [Cylinder background jobs](native-cylinder-jobs.md) now privately requalify and
 preview serialized graphs on the same bounded worker as box jobs. Document
 adoption is explicit. GUI polling/publication guards and live editing remain

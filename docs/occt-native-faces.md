@@ -1,11 +1,18 @@
 # Experimental OCCT-native implicit face foundation
 
-The user authorized proceeding with OCCT-native faces at a **0.1 mm geometric
-tolerance target**. This increment implements a field-backed `TopoDS_Face`
-representation and explicit native queries in the OCCT 8.1 fork. It is **not**
-full implicit B-Rep support: general trimming topology, meshing, global validation,
-generic Boolean dispatch, general B-Rep persistence/exchange and FreeCAD integration remain
-unsupported. See [accuracy policy](accuracy-policy.md).
+This page covers the original field-backed `TopoDS_Face` representation and
+explicit native queries in the OCCT 8.1 fork. The [Stage 2 builder](stage-2-native-geometry.md)
+extends that foundation with component-aware regions, mixed trims, shared
+topology, an adaptive display and FreeCAD integration at the **0.1 mm**
+target. The [Stage 3 builder](stage-3-native-solids.md) additionally
+assembles and checks native solid regions using those same faces. The
+[Stage 4 codec](stage-4-freecad-integration.md#save-restore-and-repair)
+persists these regions and their shared topology through a dedicated
+field-aware format. Reuse requires fresh qualification. General UV
+algorithms, arbitrary Boolean operands and exchange remain outside
+the supported interface.
+See the [accuracy policy](accuracy-policy.md).
+
 The subsequent [restricted sphere vertical slice](native-sphere-operations.md)
 adds sphere-plane predicates/circle wires, two-sphere Boolean boundaries,
 sphere-specific geometric-bound meshing and process-isolated GUI examples.

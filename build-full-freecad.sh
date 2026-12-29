@@ -7,7 +7,9 @@ implicit_project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$implicit_project_dir"
 implicit_build_jobs="$(nproc)"
 
-cmake --build build-occt-implicit --target TKTopAlgo --parallel "$implicit_build_jobs"
+# OCCT discovers new sources in package FILES.cmake lists at configure time.
+cmake -S OCCT -B build-occt-implicit
+cmake --build build-occt-implicit --target TKTopAlgo TKBO --parallel "$implicit_build_jobs"
 
 cmake -S FreeCAD -B build-freecad-occt8 \
   -DFREECAD_OCCT_BUILD_DIR="$implicit_project_dir/build-occt-implicit" \

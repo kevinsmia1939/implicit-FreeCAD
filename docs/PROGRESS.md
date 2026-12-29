@@ -1,11 +1,66 @@
 # Implementation progress and remaining work
 
-Updated 2026-11-10. The user has authorized continuing the full roadmap,
-including FreeCAD/OCCT core modifications, commits and pushes. This log records
-concrete increments; the overall nTop-class goal remains a substantial project.
+Updated 2026-12-29. See the [handoff](HANDOFF.md) for the matching
+builds, working trees and verification commands.
 
-The parent repository pins the authoritative FreeCAD/OCCT submodule heads.
-FreeCAD remains on `feature/native-implicit`, OCCT on `feature/implicit-distance`.
+## Milestone 115 — Stage 4 FreeCAD integration
+
+The fork now stores the native graph for an editable gyroid, a mixed
+trim or qualified material in FCStd. It rechecks the graph on reopen.
+The [workbench](stage-4-freecad-integration.md) has a staged editor,
+semantic selections, live subelement references and further Booleans on
+compatible native material. Hover and click highlight the picked face,
+edge, vertex or contact on the selected instance. The [viewport test](../FreeCAD/src/Mod/Implicit/Tests/native_trim_highlight_gui_smoke.py)
+checks actual mouse events and rendered pixels. Select a face, edge or
+vertex and use the context menu to highlight its [shell or solid](stage-4-freecad-integration.md#pick-one-solid-or-shell).
+Nested Part and link placements carry through
+Draft snaps, Measure and conventional references. Invalid inputs withdraw
+affected consumer results, including cached Part geometry on restore.
+
+Use `bash tools/launch_demo.sh --native-references` to edit one gyroid
+driving a placed instance, an edge dimension and a Part extrusion. Use
+`bash tools/launch_demo.sh --native-material` for a Common followed by a Cut.
+The matched OCCT 8 build passed 140/140 registered tests. The umbrella
+suite passed 25/25, including 215/215 OCCT kernel tests. The [evidence
+table](stage-4-acceptance.md#stage-4-verification) records the workflows,
+accuracy checks and an additional upstream color-contrast failure.
+Manufacturing exchange and larger-scale field design remain in Stages 5
+and 6.
+
+## Milestone 114 — native solids
+
+[Stage 3](stage-3-native-solids.md) passed for supported Common and
+carrier-first Cut on 2026-12-28. OCCT now builds native solids and
+FreeCAD exposes **Build Solid**. Each connected material region
+owns an exterior shell and any cavities. Validation compares actual OCCT
+seams with the conforming surface, tests the equations on both sides of
+each face, checks nesting and returns volume intervals. Queries can select
+one solid or the union. See the [verification record](stage-4-acceptance.md#stage-3-verification)
+for the supported and rejected cases.
+
+The matched FreeCAD build passed all 121 tests and the umbrella passed all
+25, including 207 OCCT kernel tests. The [two-period model](stage-3-native-solids.md#two-periods-along-each-axis)
+also passed selection and restore checks with 64 separate solids. The
+five-model comparison met the 0.1 mm target for both operations.
+
+## Milestones 111–113
+
+- [Stage 2 native geometry](stage-2-native-geometry.md) adds a mixed boundary
+  builder and field-aware queries in OCCT. FreeCAD now exposes shared faces,
+  edges and vertices with adaptive display and a combined 0.1 mm budget.
+  The [workbench](implicit-modelling-workbench.md) creates an editable gyroid
+  in one tree object and can trim it with conventional solids. Appearance
+  edits reuse the displayed surface. The checks include chart seams, visible
+  picks, Draft snaps, tilted carriers and a linked plate with two bores.
+- [Sphere contacts](native-sphere-operations.md) add exact binary64 contact
+  decisions and native point metadata for regularized boundaries.
+- [Cylinder background preview](native-cylinder-jobs.md) adds cancellation,
+  source checks, GUI publication and selection tests for the earlier
+  qualified cylinder owner.
+
+The [Stage 2 verification record](stage-4-acceptance.md#stage-2-verification)
+documents the passing mixed-topology checks for the supported inputs.
+Entries below are historical.
 
 ## Milestone 110: shared native cylinder background jobs
 

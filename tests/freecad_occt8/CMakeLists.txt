@@ -13,6 +13,85 @@ if(NOT EXISTS "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd"
 endif()
 set(_scripts "${_root}/FreeCAD/src/Mod/Implicit/Tests")
 enable_testing()
+add_test(NAME implicit_occt8_native_body
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${_scripts}/native_body_smoke.py")
+set_tests_properties(implicit_occt8_native_body PROPERTIES
+    PASS_REGULAR_EXPRESSION "native body FreeCAD smoke test passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 240)
+add_test(NAME implicit_occt8_native_trim
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${_scripts}/native_trim_smoke.py")
+set_tests_properties(implicit_occt8_native_trim PROPERTIES
+    PASS_REGULAR_EXPRESSION "native trim FreeCAD smoke test passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 180)
+add_test(NAME implicit_occt8_trim_persistence
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${_scripts}/native_trim_persistence_smoke.py")
+set_tests_properties(implicit_occt8_trim_persistence PROPERTIES
+    PASS_REGULAR_EXPRESSION "Native trim persistence checks passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 180)
+add_test(NAME implicit_occt8_trim_reference
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${_scripts}/native_trim_reference_smoke.py")
+set_tests_properties(implicit_occt8_trim_reference PROPERTIES
+    PASS_REGULAR_EXPRESSION "Native semantic reference checks passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 180)
+add_test(NAME implicit_occt8_trim_placement
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${_scripts}/native_trim_placement_smoke.py")
+set_tests_properties(implicit_occt8_trim_placement PROPERTIES
+    PASS_REGULAR_EXPRESSION "Native container and link checks passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 180)
+add_test(NAME implicit_occt8_trim_measure
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${_scripts}/native_trim_measure_smoke.py")
+set_tests_properties(implicit_occt8_trim_measure PROPERTIES
+    PASS_REGULAR_EXPRESSION "Native Measure dispatch checks passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 180)
+add_test(NAME implicit_occt8_trim_intersection
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${_scripts}/native_trim_intersection_smoke.py")
+set_tests_properties(implicit_occt8_trim_intersection PROPERTIES
+    PASS_REGULAR_EXPRESSION "Native finite intersection checks passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 180)
+add_test(NAME implicit_occt8_trim_consumer
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${_scripts}/native_trim_consumer_smoke.py")
+set_tests_properties(implicit_occt8_trim_consumer PROPERTIES
+    PASS_REGULAR_EXPRESSION "Native consumer dispatch checks passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 180)
+add_test(NAME implicit_occt8_trim_material
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${_scripts}/native_trim_material_smoke.py")
+set_tests_properties(implicit_occt8_trim_material PROPERTIES
+    PASS_REGULAR_EXPRESSION "Native material composition checks passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 360)
+add_test(NAME implicit_occt8_trim_part_dispatch
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${_scripts}/native_trim_part_dispatch_smoke.py")
+set_tests_properties(implicit_occt8_trim_part_dispatch PROPERTIES
+    PASS_REGULAR_EXPRESSION "Native conventional Part guard checks passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 180)
+add_test(NAME implicit_occt8_native_body_integrals
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${CMAKE_CURRENT_SOURCE_DIR}/body_reference.py")
+set_tests_properties(implicit_occt8_native_body_integrals PROPERTIES
+    PASS_REGULAR_EXPRESSION "Native body integrals passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 300)
+add_test(NAME implicit_occt8_native_body_reference
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${CMAKE_CURRENT_SOURCE_DIR}/trim_reference.py")
+set_tests_properties(implicit_occt8_native_body_reference PROPERTIES
+    ENVIRONMENT "IMPLICIT_REFERENCE_SOLIDS=1"
+    PASS_REGULAR_EXPRESSION "Native solid reference checks passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 600)
+add_test(NAME implicit_occt8_native_trim_reference
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${CMAKE_CURRENT_SOURCE_DIR}/trim_reference.py")
+set_tests_properties(implicit_occt8_native_trim_reference PROPERTIES
+    PASS_REGULAR_EXPRESSION "Native trim reference checks passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 300)
 foreach(_case IN ITEMS jobs job_shutdown)
     add_test(NAME "implicit_occt8_cylinder_${_case}"
         COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${_scripts}/cylinder_${_case}_smoke.py")
@@ -194,10 +273,53 @@ set_tests_properties(implicit_occt8_native_faces PROPERTIES
     FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
     FIXTURES_REQUIRED occt8_runtime TIMEOUT 120)
 
+option(IMPLICIT_MIGRATION_STANDARD_TESTS "Also run FreeCAD's standard consumer suites (requires TestSources)" OFF)
 option(IMPLICIT_MIGRATION_GUI_TESTS "Test the built OCCT 8 GUI (requires DISPLAY or Xvfb)" OFF)
 option(IMPLICIT_MIGRATION_DRAFT_TESTS "Test built Draft snapping integration (requires Draft and TechDrawGui)" OFF)
 set(IMPLICIT_OCCT_NATIVE_WORKER "" CACHE FILEPATH "Built native OCCT worker for GUI recipe tests")
+if(IMPLICIT_MIGRATION_STANDARD_TESTS)
+    # These standard suites use fixed temporary file names and change
+    # preferences. Keep separate paths for each FreeCAD process.
+    function(add_standard_consumers name binary fixture mode)
+        set(_work "${CMAKE_CURRENT_BINARY_DIR}/${name}")
+        file(MAKE_DIRECTORY "${_work}")
+        add_test(NAME "${name}"
+            COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/${binary}" --safe-mode
+                --user-cfg "${_work}/user.cfg" --system-cfg "${_work}/system.cfg"
+                "${CMAKE_CURRENT_SOURCE_DIR}/standard_consumers.py")
+        set_tests_properties("${name}" PROPERTIES
+            WORKING_DIRECTORY "${_work}"
+            ENVIRONMENT "TMPDIR=${_work}"
+            PASS_REGULAR_EXPRESSION "Standard FreeCAD ${mode} consumers passed"
+            FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+            FIXTURES_REQUIRED "${fixture}" TIMEOUT 300)
+    endfunction()
+    add_standard_consumers(implicit_occt8_standard_consumers FreeCADCmd occt8_runtime App)
+    if(IMPLICIT_MIGRATION_GUI_TESTS)
+        add_standard_consumers(implicit_occt8_gui_standard_consumers FreeCAD occt8_gui_runtime GUI)
+    endif()
+endif()
+
 if(IMPLICIT_MIGRATION_GUI_TESTS)
+    add_test(NAME implicit_occt8_gui_native_body
+        COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCAD" --safe-mode
+            --user-cfg "${CMAKE_CURRENT_BINARY_DIR}/native-body-user.cfg"
+            --system-cfg "${CMAKE_CURRENT_BINARY_DIR}/native-body-system.cfg"
+            "${_scripts}/native_trim_gui_smoke.py")
+    set_tests_properties(implicit_occt8_gui_native_body PROPERTIES
+        ENVIRONMENT "IMPLICIT_TEST_SOLIDS=1"
+        PASS_REGULAR_EXPRESSION "native body FreeCAD GUI smoke test passed"
+        FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+        FIXTURES_REQUIRED occt8_gui_runtime TIMEOUT 240)
+    add_test(NAME implicit_occt8_gui_native_trim
+        COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCAD" --safe-mode
+            --user-cfg "${CMAKE_CURRENT_BINARY_DIR}/native-trim-user.cfg"
+            --system-cfg "${CMAKE_CURRENT_BINARY_DIR}/native-trim-system.cfg"
+            "${_scripts}/native_trim_gui_smoke.py")
+    set_tests_properties(implicit_occt8_gui_native_trim PROPERTIES
+        PASS_REGULAR_EXPRESSION "native trim FreeCAD GUI smoke test passed"
+        FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+        FIXTURES_REQUIRED occt8_gui_runtime TIMEOUT 240)
     add_test(NAME implicit_occt8_gui_cylinder_property
         COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCAD" --safe-mode
             --user-cfg "${CMAKE_CURRENT_BINARY_DIR}/cylinder-property-user.cfg"
@@ -320,6 +442,15 @@ if(IMPLICIT_MIGRATION_GUI_TESTS)
            OR NOT EXISTS "${IMPLICIT_MIGRATION_BUILD}/Ext/lazy_loader/lazy_loader.py")
             message(FATAL_ERROR "Build Draft and its bundled lazy_loader before enabling Draft GUI checks")
         endif()
+        add_test(NAME implicit_occt8_gui_draft_intersection
+            COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCAD" --safe-mode
+                --user-cfg "${CMAKE_CURRENT_BINARY_DIR}/draft_intersection-user.cfg"
+                --system-cfg "${CMAKE_CURRENT_BINARY_DIR}/draft_intersection-system.cfg"
+                "${_scripts}/draft_intersection_gui_smoke.py")
+        set_tests_properties(implicit_occt8_gui_draft_intersection PROPERTIES
+            PASS_REGULAR_EXPRESSION "Native finite Draft intersection checks passed"
+            FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+            FIXTURES_REQUIRED occt8_gui_runtime TIMEOUT 180)
         add_test(NAME implicit_occt8_gui_draft_face_snap
             COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCAD" --safe-mode
                 --user-cfg "${CMAKE_CURRENT_BINARY_DIR}/draft-face-user.cfg"
@@ -339,6 +470,60 @@ if(IMPLICIT_MIGRATION_GUI_TESTS)
             FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
             FIXTURES_REQUIRED occt8_gui_runtime TIMEOUT 240)
     endif()
+    add_test(NAME implicit_occt8_gui_trim_editor
+        COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCAD" --safe-mode
+            --user-cfg "${CMAKE_CURRENT_BINARY_DIR}/trim_editor-user.cfg"
+            --system-cfg "${CMAKE_CURRENT_BINARY_DIR}/trim_editor-system.cfg"
+            "${_scripts}/native_trim_editor_gui_smoke.py")
+    set_tests_properties(implicit_occt8_gui_trim_editor PROPERTIES
+        PASS_REGULAR_EXPRESSION "Native trim editor workflow checks passed"
+        FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file|missing element reference"
+        FIXTURES_REQUIRED occt8_gui_runtime TIMEOUT 210)
+    add_test(NAME implicit_occt8_gui_trim_workbench
+        COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCAD" --safe-mode
+            --user-cfg "${CMAKE_CURRENT_BINARY_DIR}/trim_workbench-user.cfg"
+            --system-cfg "${CMAKE_CURRENT_BINARY_DIR}/trim_workbench-system.cfg"
+            "${_scripts}/native_trim_workbench_gui_smoke.py")
+    set_tests_properties(implicit_occt8_gui_trim_workbench PROPERTIES
+        PASS_REGULAR_EXPRESSION "Native mixed workbench checks passed"
+        FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+        FIXTURES_REQUIRED occt8_gui_runtime TIMEOUT 210)
+    add_test(NAME implicit_occt8_gui_trim_measure
+        COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCAD" --safe-mode
+            --user-cfg "${CMAKE_CURRENT_BINARY_DIR}/trim_measure-user.cfg"
+            --system-cfg "${CMAKE_CURRENT_BINARY_DIR}/trim_measure-system.cfg"
+            "${_scripts}/native_trim_measure_gui_smoke.py")
+    set_tests_properties(implicit_occt8_gui_trim_measure PROPERTIES
+        PASS_REGULAR_EXPRESSION "Native Measure GUI checks passed"
+        FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+        FIXTURES_REQUIRED occt8_gui_runtime TIMEOUT 210)
+    add_test(NAME implicit_occt8_gui_trim_material
+        COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCAD" --safe-mode
+            --user-cfg "${CMAKE_CURRENT_BINARY_DIR}/trim_material-user.cfg"
+            --system-cfg "${CMAKE_CURRENT_BINARY_DIR}/trim_material-system.cfg"
+            "${_scripts}/native_trim_material_gui_smoke.py")
+    set_tests_properties(implicit_occt8_gui_trim_material PROPERTIES
+        PASS_REGULAR_EXPRESSION "Native material workbench checks passed"
+        FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+        FIXTURES_REQUIRED occt8_gui_runtime TIMEOUT 360)
+    add_test(NAME implicit_occt8_gui_trim_restore
+        COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCAD" --safe-mode
+            --user-cfg "${CMAKE_CURRENT_BINARY_DIR}/trim_restore-user.cfg"
+            --system-cfg "${CMAKE_CURRENT_BINARY_DIR}/trim_restore-system.cfg"
+            "${_scripts}/native_trim_restore_gui_smoke.py")
+    set_tests_properties(implicit_occt8_gui_trim_restore PROPERTIES
+        PASS_REGULAR_EXPRESSION "Native restore and downstream repair checks passed"
+        FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+        FIXTURES_REQUIRED occt8_gui_runtime TIMEOUT 210)
+    add_test(NAME implicit_occt8_gui_trim_highlight
+        COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCAD" --safe-mode
+            --user-cfg "${CMAKE_CURRENT_BINARY_DIR}/trim_highlight-user.cfg"
+            --system-cfg "${CMAKE_CURRENT_BINARY_DIR}/trim_highlight-system.cfg"
+            "${_scripts}/native_trim_highlight_gui_smoke.py")
+    set_tests_properties(implicit_occt8_gui_trim_highlight PROPERTIES
+        PASS_REGULAR_EXPRESSION "Native visual feedback checks passed"
+        FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file|selectionIndex out of range"
+        FIXTURES_REQUIRED occt8_gui_runtime TIMEOUT 180)
     add_test(NAME implicit_occt8_gui_operand_instances
         COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCAD" --safe-mode
             --user-cfg "${CMAKE_CURRENT_BINARY_DIR}/instances-user.cfg"
@@ -447,11 +632,26 @@ if(IMPLICIT_MIGRATION_GUI_TESTS)
         PASS_REGULAR_EXPRESSION "native implicit solid batch GUI smoke test passed"
         FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
         FIXTURES_REQUIRED occt8_gui_runtime TIMEOUT 180)
-    foreach(_demo IN ITEMS graph live)
+    foreach(_demo IN ITEMS graph live references material trim plate gyroid solid_gyroid solid_trim solid_plate)
         set(_demo_flags "")
-        if(_demo STREQUAL live)
+        if(_demo MATCHES "^solid_(gyroid|trim|plate)$")
+            set(_demo_flags "--native-${CMAKE_MATCH_1}" --solid)
+            set(_success "Native ${CMAKE_MATCH_1} solid demo verified")
+        elseif(_demo STREQUAL live)
             set(_demo_flags --live-part --background)
             set(_success "live Part implicit demo verified")
+        elseif(_demo MATCHES "^(references|material)$")
+            set(_demo_flags --native-${_demo})
+            set(_success "Native ${_demo} demo verified")
+        elseif(_demo STREQUAL trim)
+            set(_demo_flags --native-trim)
+            set(_success "Native trim demo verified")
+        elseif(_demo STREQUAL plate)
+            set(_demo_flags --native-plate)
+            set(_success "Drilled plate demo verified")
+        elseif(_demo STREQUAL gyroid)
+            set(_demo_flags --native-gyroid)
+            set(_success "Editable gyroid demo verified")
         else()
             set(_success "interactive native demo verified")
         endif()
@@ -466,3 +666,19 @@ if(IMPLICIT_MIGRATION_GUI_TESTS)
             FIXTURES_REQUIRED occt8_gui_runtime TIMEOUT 180)
     endforeach()
 endif()
+
+# Exercise both signs near contacts and saddles, including the final
+# uploaded coordinates. Keep the long sweep separate from the smoke tests.
+add_test(NAME implicit_occt8_native_body_sweep
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${CMAKE_CURRENT_SOURCE_DIR}/trim_sweep.py")
+set_tests_properties(implicit_occt8_native_body_sweep PROPERTIES
+    ENVIRONMENT "IMPLICIT_SWEEP_SOLIDS=1"
+    PASS_REGULAR_EXPRESSION "Native body sweep passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 900)
+add_test(NAME implicit_occt8_native_trim_sweep
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${CMAKE_CURRENT_SOURCE_DIR}/trim_sweep.py")
+set_tests_properties(implicit_occt8_native_trim_sweep PROPERTIES
+    PASS_REGULAR_EXPRESSION "Native trim sweep passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 900)

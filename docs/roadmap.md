@@ -1,5 +1,112 @@
 # Technical roadmap
 
+## Milestone 115 — Stage 4 FreeCAD integration
+
+The [integration guide](stage-4-freecad-integration.md) covers the
+supported native boundaries and solids. The [acceptance matrix](stage-4-acceptance.md#stage-4-verification)
+links each requirement to its test. The scope includes the following work.
+
+- **Document storage.** A typed geometry property holds the shared native
+  topology. Reopen verifies the graph against the authoritative field and
+  conventional operands. Recipe-only files migrate on the next save.
+- **Editing.** Double-click to preview, cancel or commit one undoable edit.
+  References follow unambiguous element identities and stop resolving when
+  their meaning is lost. Recompute withdraws stale outputs.
+- **Workbenches.** Draft snaps to placed elements, Measure reads supported
+  subelements and Part can use a linked conventional reference. Further
+  [material Booleans](stage-4-freecad-integration.md#choose-a-boolean) use
+  qualified carriers and field equations. Mesh can request a detached preview.
+- **Selection.** Hovering and clicking identify the same native element.
+  The viewport distinguishes each placed instance, even when the source
+  is hidden. Expand one face, edge or vertex to its [shell or solid](stage-4-freecad-integration.md#pick-one-solid-or-shell).
+  Hiding a layer retires its selections. Hiding and showing the complete
+  object preserves them.
+- **Placements.** Nested Parts and rigid links carry measurements, references
+  and geometry in the selected frame. Incompatible links and unsupported
+  consumer requests fail explicitly.
+
+Try `bash tools/launch_demo.sh --native-references` and
+`bash tools/launch_demo.sh --native-material`. These use the matching
+OCCT 8 FreeCAD build. The older standalone engine and Python addon
+remain separate.
+
+## Milestone 114 — Stage 3 native solids
+
+The supported inputs passed the Stage 3 acceptance checks on 2026-12-28.
+
+[Native solids](stage-3-native-solids.md) use the Stage 2 equations and shared
+seams. Choose **Build Solid** on an editable gyroid or a supported mixed trim.
+Each material region has one OCCT solid, its exterior shell and any cavities.
+FreeCAD exposes the solid and shell counts, geometric bounds, material volume
+interval and individual field-aware queries. A failed check clears the
+result. The default 10 mm gyroid encloses 500 mm³. Changing its level to
+1.42 gives eight detached solids in Cut and eight cavities in Common.
+A [5 mm period and level 1.49](stage-3-native-solids.md#two-periods-along-each-axis)
+produce 64 solids or 64 cavities in the same box.
+
+The [verification record](stage-4-acceptance.md#stage-3-verification) covers
+the native graph, seam correspondence, embedding, enclosure, ownership,
+classification, volume and rejection paths. The 0.1 mm geometric budget
+includes the display upload. A separate volume tolerance controls interval
+width in mm³. Stage 3 files store a recipe that rebuilds and requalifies
+the result. Stage 4 adds the versioned topology record.
+
+Run `bash tools/launch_demo.sh --native-gyroid --solid`. Replace
+`--native-gyroid` with `--native-trim` for a cylinder or `--native-plate`
+for a drilled plate. The checked result is for field-aware consumers.
+
+## Milestone 113 — Stage 2 native geometry
+
+The supported field and carrier families passed the Stage 2 mixed-topology
+checks on 2026-12-27.
+
+[Native mixed boundaries](stage-2-native-geometry.md) share OCCT edges and
+vertices across field patches, planar caps and curved conventional faces.
+Common and solid-first Cut support multiple material regions, nested wires,
+convex polyhedra, selected analytic surfaces of revolution and drilled
+carriers. Explicit point and circle contacts are separate from regular
+material. Ambiguous intersections fail with a diagnostic. The 0.1 mm
+budget includes the uploaded display. See the [acceptance matrix](stage-4-acceptance.md#stage-2-verification)
+and [measurements](stage-2-native-geometry.md#reference-measurements).
+
+The [primary workbench action](implicit-modelling-workbench.md) creates a
+single editable, selectable gyroid boundary. The earlier solid factory
+retains its four linked objects in the same menu. A conventional cylinder
+can now participate in a live boundary via the standard Part commands.
+The [close-sheet tests](stage-2-native-geometry.md#near-a-change-in-topology)
+verify distinct patch identities near a gyroid saddle. **Show Contacts**
+exposes isolated points and circles separately from material topology.
+The [level sweep](../tests/freecad_occt8/trim_sweep.py) compares both
+material signs with analytical edge roots and checks unresolved cases.
+The [reference test](../tests/freecad_occt8/trim_reference.py) checks
+uploaded geometry in both directions and independently classifies samples
+on six additional curved and drilled carriers. It also checks the physical
+intersection chains after changing the parameter seam of a tilted solid.
+The GUI checks actual Coin buffers, layer visibility and native Draft snaps.
+Run `bash tools/launch_demo.sh --native-gyroid` to try the one-object model.
+
+### Next stages
+
+- **Stage 5** covers exchange and manufacturing validation. It will need
+  its own acceptance tests for conversion, topology, error budgets and
+  round trips. No current export carries the native material guarantee.
+- **Stage 6** covers larger models, performance and field design tools.
+  The present bounded builders and explicit work limits remain in force.
+
+Both stages remain future work. The reports below describe earlier
+milestones. The Stage 2, 3 and 4 guides above define current support.
+
+## Milestone 112 — sphere point contacts
+
+`BRep_ImplicitSphereOps::ClassifyContact` uses exact product sums on binary64
+inputs to distinguish internal and external tangencies from ambiguous gaps.
+`TangentBoolean` preserves an isolated native contact vertex, regularized
+Common, Fuse or Cut boundaries and face provenance. The original `Boolean`
+still rejects tangencies. A point-only Common has no volume faces. Touching
+shells can be non-manifold. The linked OCCT harness passed all eight sphere
+tests. The matched FreeCAD API exposes `ImplicitOCCT.sphere_contact`.
+See [sphere operations](native-sphere-operations.md).
+
 ## Milestone 111 — asynchronous cylinder viewport
 
 The opt-in cylinder view submits frozen records to the shared worker. GUI timers
@@ -123,10 +230,12 @@ topology or cylinder Boolean solids.
 [Native cylindrical section queries](native-cylinder-sections.md) now trace
 finite open/full-turn curved patches against gyroids with curvature-aware bounds
 and canonical periodic graph seam identity. Detailed results retain owned cap
-root vertices/brackets and curve endpoint IDs; analytic boundary-circle edges
-reuse those vertices with separate sign/orientation checks. End-cap region construction,
-native curved trim topology and cylinder
-Boolean solids remain required Stage 2 work.
+root vertices, brackets and curve endpoint IDs. Analytic boundary-circle edges
+reuse those vertices with separate sign and orientation checks. Later work
+added [qualified full-disk cylinder solids](native-cylinder-solids.md).
+The [Stage 2 builder](stage-2-native-geometry.md) constructs cap regions and
+curved trim topology for more general intersections. Solid qualification of
+these additional boundaries belongs to the Stage 3 gate.
 
 [Standard Part Boolean dispatch](native-part-booleans.md) now opens a cancellable
 native workflow for primitive gyroid/box Common and box-minus-field Cut, with
@@ -146,10 +255,9 @@ intersection snapping, surviving references and broader consumers remain open.
 
 ## Route to the default native gyroid workflow
 
-The Stage 2–4 numbering below follows [the active acceptance plan](stage-4-acceptance.md),
-not the original prototype phases. The primary workbench toolbar now creates
-restricted native gyroid solids through private worker staging and one atomic
-four-owner publication. The original field-display command remains in the menu.
+The [acceptance plan](stage-4-acceptance.md) uses six stages. The earlier
+solid workflow below is available through **Add native gyroid solid**.
+The primary toolbar action now builds a Stage 2 boundary.
 
 [Live build feedback](native-build-feedback.md) now exposes pending, failure,
 dirty-input and unverified states in the tree and View properties for mixed
@@ -202,10 +310,11 @@ dispatch, snapping, surviving-element history and cross-workbench consumer
 contracts remain acceptance requirements. Display tessellation is expected,
 as for conventional CAD surfaces; its triangles are not native CAD faces.
 
-## Capability status
+## Capability status by development milestone
 
 | Capability | Status | Representation / accuracy |
 |---|---|---|
+| Stage 2 native mixed boundaries | Linked kernel, FreeCADCmd and interactive GUI | Shared topology, curved carriers, components, history, enforced 0.1 mm display budget and live recipe rebuilds |
 | Live native-solid task editing | Staged build controls/shared source operation and independent geometry depth | Owned Apply/OK/Cancel, legacy fingerprints/migration, larger model at 0.1 mm and exact translated-box inputs; broader field/link editing and scheduling remain |
 | Same-buffer checked native-solid display | Opt-in FreeCAD API/background view jobs | Binary32 upload displacement, both proximity directions, exact rounded-coordinate contacts, guarded upload, cancellation and fresh restore; source-local only, separate from native-solid validation |
 | Corner-aware clipped proximity | Explicit native API supports both default operations at 0.1 mm | Fresh derivative-cone exclusions, retained cap-corner witnesses and exclusion-aware root slabs; separate report, not automatic GUI certification |
@@ -283,7 +392,7 @@ as for conventional CAD surfaces; its triangles are not native CAD faces.
 | Local B-spline bridge | Experimental, tested | Native height charts; sampled field/normal validation; open face only |
 | STEP export | Local fitted open-face round-trip tested | Whole implicit solid export remains unsupported |
 
-## Next increments
+## Earlier plans by subsystem
 
 The user selected **0.1 mm geometric tolerance** and explicitly requested native
 OCCT faces. The [native representation/query foundation](occt-native-faces.md)
