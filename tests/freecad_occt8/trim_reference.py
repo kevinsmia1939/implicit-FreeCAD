@@ -17,7 +17,8 @@ import ImplicitOCCT as native
 import Part
 
 
-SOLIDS = os.getenv("IMPLICIT_REFERENCE_SOLIDS") == "1"
+REPEATS = os.getenv("IMPLICIT_REFERENCE_REPEATS") == "1"
+SOLIDS = REPEATS or os.getenv("IMPLICIT_REFERENCE_SOLIDS") == "1"
 
 
 def build(tool, field, operation="common", **settings):
@@ -288,6 +289,66 @@ def face_triangles(mesh, points, faces):
         coords, _ = mesh["faces"][face-1]
         for i in range(0, len(coords), 4):
             yield points[coords[i]], points[coords[i+1]], points[coords[i+2]]
+
+
+def check_repeats(count, pitch, level, operation):
+    """Probe the uploaded coordinates in every period, including the compact layout."""
+    side = count * pitch
+    box = Part.makeBox(side, side, side)
+    field = native.gyroid(pitch, level, (0.,) * 3, (side,) * 3)
+    owner = build(box, field, operation)
+    info = native.inspect_trim(owner)
+    assert info["solid_validated"] and info["periodic_gyroid"]
+    assert info["curve_bound"] <= info["surface_bound"] <= .1
+    mesh = native.trim_display(owner)
+    x, y, z = mesh["origin"]
+    points = [(a+x, b+y, c+z) for a, b, c in mesh["points"]]
+    check_normals(owner, info, mesh, points, pitch, False, operation)
+
+    # The reference helpers use 10 mm transverse extents. Scale both
+    # distances and tolerances uniformly, then report in model units.
+    scale = 10. / side
+    if scale != 1.:
+        points = [tuple(coord * scale for coord in point) for point in points]
+    period = pitch * scale
+    k = tau / period
+    rng = Random(107)
+    surface, curve = [], []
+    for i in range(count):
+        for j in range(count):
+            for m in range(count):
+                # Vary section lines between periods. Include internal seams
+                # and both roots of each transverse sinusoid.
+                for _ in range(50):
+                    x = (i + (0. if m % 4 == 0 else rng.random())) * period
+                    y = (j + rng.random()) * period
+                    zs = list(roots(x, y, period, k, level))
+                    if zs:
+                        surface.extend((x, y, z + m * period) for z in zs)
+                        break
+                else:
+                    raise AssertionError((i, j, m, level))
+            for wall in (0., 10.):
+                t = (i + rng.random()) * period
+                for root in roots(wall, t, period, k, level):
+                    u = root + j * period
+                    curve.extend(((wall, t, u), (u, wall, t), (t, u, wall)))
+
+    is_field = [source == 0 for source in info["sources"]]
+    triangles = face_triangles(mesh, points, (i for i, flag in enumerate(is_field, 1) if flag))
+    segments = ((points[a], points[b])
+                for chain, (left, right) in zip(mesh["edges"], info["edge_faces"], strict=True)
+                if is_field[left-1] != is_field[right-1]
+                for a, b in zip(chain, chain[1:]))
+    model = 10., period, level, 0., False
+    for kind, samples_xyz, elements in (("surface", surface, triangles), ("curve", curve, segments)):
+        bound = info[kind + "_bound"]
+        forward, (tested, total, reverse) = check_samples(
+            samples_xyz, elements, bound * scale, model, kind == "curve")
+        assert tested > total / 2
+        print("repeats", count, pitch, level, operation, kind, "roots", len(samples_xyz),
+              "reverse", tested, "of", total, "mm", forward / scale, reverse / scale,
+              "bound", bound, flush=True)
 
 
 def check_model(name, length, pitch, level, radius=0., bore=False):
@@ -587,7 +648,7 @@ def check_carriers():
             print("sections", clearance.__name__, operation, *distances, flush=True)
 
 
-try:
+def check_examples():
     print("model op R F E V triangles native_curve upload surface samples max_face roots max_edge",
           flush=True)
     check_model("default", 10., 10., 0.)
@@ -599,6 +660,19 @@ try:
     check_tilted()
     print("Native solid reference checks passed" if SOLIDS else "Native trim reference checks passed",
           flush=True)
+
+
+try:
+    if REPEATS:
+        check_repeats(10, 1., 0., "common")
+        check_repeats(10, 10., 0., "cut")
+        check_repeats(5, 2., .23, "common")
+        for operation in ("common", "cut"):
+            check_repeats(20, .5, 0., operation)
+            check_repeats(20, 1., 0., operation)
+        print("Native repeated gyroid reference checks passed", flush=True)
+    else:
+        check_examples()
 except BaseException:
     traceback.print_exc()
     os._exit(1)

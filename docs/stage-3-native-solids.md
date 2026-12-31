@@ -71,13 +71,14 @@ independently integrated material volume.
 
 | Operation | Solids | Shells | Volume interval in mm³, rounded out | Surface bound in mm, rounded up |
 | --- | ---: | ---: | ---: | ---: |
-| Cut | 64 | 64 | 0.5118 to 0.6117 | 0.033529 |
-| Common | 1 | 65 | 999.3883 to 999.4882 | 0.033529 |
+| Cut | 64 | 64 | 0.5118 to 0.6116 | 0.088851 |
+| Common | 1 | 65 | 999.3884 to 999.4882 | 0.088851 |
 
-At this period, changing the Cut level to 1.42 reaches the FreeCAD limit
-of 600,000 display triangles. The diagnostic includes `triangle_budget`.
-The previous result, picks and volume bounds disappear. Return to 1.49
-to rebuild this example, or use a 10 mm period for the 1.42 case above.
+At this period, changing the Cut level to 1.42 also gives 64 solids.
+With the same 0.1 mm³ volume tolerance the new periodic builder used
+237,824 display triangles and enclosed 14.5511 to 14.6510 mm³.
+See [repeating gyroids](periodic-gyroids.md) for a 1,000-island case
+and an example that exceeds the default triangle limit.
 
 ## Scope and outputs
 
@@ -319,6 +320,13 @@ box rejects the result. A strict interior ball supplies a positive lower
 bound even for a component smaller than the requested absolute width.
 Per-region bounds can sum to a tighter interval than the global one.
 
+On [exact periodic boxes](periodic-gyroids.md#how-construction-works),
+whole periods with a single material owner share a weighted integral.
+Both interval endpoints and the refinement priority reflect the number
+of copies. Boxes with mixed ownership retain the region partition.
+For separate congruent islands the builder verifies each shell before
+sharing the integral. The requested width still applies to the whole model.
+
 | Control | Default | Maximum | Typical refusal |
 | --- | ---: | ---: | --- |
 | Maximum Solid Tests | 80,000,000 | 400,000,000 | `body_contact_budget` |
@@ -346,7 +354,7 @@ The kernel derives its bounds independently from the inequalities.
 
 | Model | Operation | Solids | Reference in mm³ | Native volume in mm³, rounded out | Surface bound in mm, rounded up |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 10 mm cube | Common | 1 | 500.000 | 495.011 to 504.990 | 0.058995 |
+| 10 mm cube | Common | 1 | 500.000 | 495.011 to 504.990 | 0.059927 |
 | 9 × 10 × 10 mm, period 11 mm, level 0.21 | Common | 2 | 518.873 | 514.221 to 523.203 | 0.058999 |
 | Cylinder, radius 3 mm | Common | 1 | 141.372 | 139.648 to 143.241 | 0.066530 |
 | Two bores of radius 1 mm | Common | 1 | 227.526 | 225.028 to 229.499 | 0.069225 |

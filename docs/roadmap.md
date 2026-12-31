@@ -1,5 +1,34 @@
 # Technical roadmap
 
+## Milestone 116 — Faster repeating gyroids
+
+The [illustrated PDF tutorial](gyroid-tutorial.pdf) and
+[editable models](../examples/gyroids/README.md) walk through the
+one-object GUI workflow from one unit to 8,000.
+
+The [native repeat guide](periodic-gyroids.md) covers the supported
+whole-period boxes, performance measurements and geometric limits.
+The default 10 mm cube accepts a 1 mm period for 1,000 periods or a
+0.5 mm period for 8,000 at level zero. The 20 mm cube also accepts
+8,000 periods at a pitch of 1 mm. Each gives one editable, validated
+solid within 0.1 mm. At level 1.49 and a 2 mm period the 10 mm cube
+gives 1,000 detached solids in Cut or 1,000 cavities in Common.
+
+OCCT reuses a certified section, joins its internal seams, constructs
+only the exterior caps and integrates repeated material with whole-model
+volume bounds. The kernel and display perform separate contact checks on
+their own coordinates. The task panel can commit a checked preview without
+reconstructing the surface. Revisiting an identical gyroid recipe can reuse
+the result still held by undo history. The original work limits still apply.
+
+## Full Linux build follow-up
+
+The [workbench activation check](TRY_IT.md#check-the-full-build) covers the
+standard Linux build with Implicit Modelling. The [BIM-free build](TRY_IT.md#exclude-bim)
+also passed the desktop OpenGL check and reopened all eight Stage 4 examples.
+Optional checks remaining for the BIM build include IFC with an OCCT-compatible
+IfcOpenShell and SHP with pyshp. See the [local build notes](HANDOFF.md#local-full-build-2026-12-30).
+
 ## Milestone 115 — Stage 4 FreeCAD integration
 
 The [integration guide](stage-4-freecad-integration.md) covers the
@@ -91,10 +120,12 @@ Run `bash tools/launch_demo.sh --native-gyroid` to try the one-object model.
   its own acceptance tests for conversion, topology, error budgets and
   round trips. No current export carries the native material guarantee.
 - **Stage 6** covers larger models, performance and field design tools.
-  The present bounded builders and explicit work limits remain in force.
+  Milestone 116 covers whole-period gyroids on aligned boxes for selected
+  levels. Further work includes partial periods, curved stock, other unit
+  cells, field design tools and reducing memory as the output grows.
 
-Both stages remain future work. The reports below describe earlier
-milestones. The Stage 2, 3 and 4 guides above define current support.
+The reports below describe earlier milestones. The Stage 2, 3 and 4
+guides and the repeat guide above define current support.
 
 ## Milestone 112 — sphere point contacts
 
@@ -508,6 +539,15 @@ failure states. It is not the variable-resolution surface-cell milestone below.
    from `Geom_Surface`.
 
 ## Performance plan
+
+For native geometry, track [construction](../benchmark/native_repeats.py)
+and [GUI latency](../benchmark/native_repeats_gui.py) separately. The
+[results and limits](periodic-gyroids.md#measured-creation-times) include
+the whole requested solid and the checks on the actual display upload.
+Measure contact checking, peak memory and frame times over additional
+levels and placements as the supported input set grows.
+
+### Earlier standalone and viewport measurements
 
 Track equation evaluation, sampling/extraction, cache upload, recompute latency,
 and viewport FPS separately for 1, 3, 5, and 10 cells. The current executable

@@ -1,10 +1,163 @@
 # Development handoff
 
-Updated 2026-12-29. Start with the [Stage 4 FreeCAD workflow](stage-4-freecad-integration.md),
+Updated 2026-12-31. Start with [repeating gyroids](periodic-gyroids.md),
+the [Stage 4 FreeCAD workflow](stage-4-freecad-integration.md),
 [acceptance evidence](stage-4-acceptance.md#stage-4-verification),
 [solid guide](stage-3-native-solids.md) and [boundary contract](stage-2-native-geometry.md).
-The entries from milestone 114 back describe earlier states of the project.
+The entries from milestone 115 back describe earlier states of the project.
 Their pauses, test counts and next steps are historical.
+
+## Milestone 116 — Faster repeating gyroids
+
+**Published revisions.** The parent pins FreeCAD
+[`2c5654e3fc`](https://github.com/kevinsmia1939/FreeCAD/commit/2c5654e3fcf97adf95c6c10c5e4e945fa4618560)
+on `feature/native-implicit` and OCCT
+[`84c65f095c`](https://github.com/kevinsmia1939/OCCT/commit/84c65f095c59ceaafa0a47c5a7d9167f092349c3)
+on `feature/implicit-distance`. The FreeCAD revision includes the
+Linux interpreter and OpenSCAD fixes from `f0c3a13f30`.
+
+**Tutorial.** The [four-page PDF](gyroid-tutorial.pdf) covers the menu,
+preview, validation and edits from one unit to 1,000 and 8,000 in a
+10 mm cube. The [three FCStd examples](../examples/gyroids/README.md)
+were created with the optimized native builder. Each reopened in the
+matched GUI, passed viewport and selection checks, and retained its
+original period after cancelling a new preview. The Data panel can
+display surface bounds in micrometres.
+
+Run `python3 tools/build_gyroid_tutorial.py` from the project root
+with ReportLab and the Arimo regular and bold TrueType fonts. Set
+`ARIMO_DIR` to the font directory if necessary. The script uses the
+FreeCAD screenshots in `docs/images/`. Refresh them when the UI changes,
+then verify the PDF with `qpdf --check docs/gyroid-tutorial.pdf` and
+inspect a rendered copy of each page.
+
+**Local test build.** Start `./build-freecad-no-bim/bin/FreeCAD`. In
+**Implicit Modelling** choose **Add editable gyroid boundary (10 mm cube)**,
+double-click the new object, set **Period** to **1 mm** or **0.5 mm**,
+enable **Build solid**, then **Apply** and **OK**. Keep the default
+zero level and 0.1 mm tolerance. The [repeat guide](periodic-gyroids.md)
+has measured timings, dimensions, limits and reproduction commands.
+The following editable files are in the local, ignored directory
+`build-freecad-occt8/Repeated-Gyroids/`. The local archive
+`build-freecad-occt8/Repeated-Gyroids.zip` contains all four models,
+a viewport image and a short editing guide.
+
+| File | Periods | Display triangles | Upper surface error including upload |
+| --- | ---: | ---: | ---: |
+| `Gyroid-1000-10mm.FCStd` | 10³ | 400,800 | 0.046392 mm |
+| `Gyroid-1000-100mm.FCStd` | 10³ | 592,800 | 0.097862 mm |
+| `Gyroid-8000-10mm.FCStd` | 20³ | 584,808 | 0.048957 mm |
+| `Gyroid-8000-20mm.FCStd` | 20³ | 584,808 | 0.097913 mm |
+
+**Implementation.** This milestone includes both native forks and the
+umbrella documentation and benchmarks. The revisions recorded under
+milestone 115 predate it. Rebuild OCCT before FreeCAD. The matched
+8.1 headers now include `BRepClass3d_ImplicitContactTree.hxx`. The OCCT
+7.9.3 compatibility build remains separate. These changes do not replace
+the four-object builder, the standalone engine or the Python addon.
+
+- In TKTopAlgo, `BRepClass3d_ImplicitTrim` checks the field frame, box
+  supports and exact lattice coordinates. `BRepClass3d_ImplicitTrimGyroid.cxx`
+  and `BRepClass3d_ImplicitTrimLevel.cxx` construct certified sections
+  for supported levels.
+  Whole periods share interior nodes. The only caps are on the box walls.
+  `BRepClass3d_ImplicitBodyMaterial.cxx` scales the contributions before testing the
+  requested absolute volume tolerance. Unresolved geometry still fails.
+- Both connectivity passes keep matched edge indices to detect third uses.
+  Gradient reuse is local to each node, equation and validation pass.
+  OCCT and FreeCAD independently audit their own coordinates. They use
+  the OCCT pool for disjoint tree ranges and read-only contact batches.
+  The caller owns cancellation, work budgets and publication.
+- FreeCAD's `ImplicitGui` transfers native surface data into Coin buffers
+  on the GUI thread. `ImplicitTrimGui.py` promotes a private, unpickable
+  preview only when the property receives the same native owner.
+  `ImplicitTrimEdit.py` skips unchanged builds. For a self-contained
+  gyroid it can also borrow a live result from an earlier edit after
+  checking the complete recipe. The view holds at most 20 weak handles
+  and saves none of them. The first automatic fit restores the prior
+  navigation animation setting.
+- `BRepClass3d_ImplicitTrimIO` can requalify the former adaptive layout
+  for a matching saved graph. It accepts the old topology only after
+  byte-for-byte reconstruction from live operands. Six earlier documents
+  retained all 590 mapped references. The earlier tutorial and all four
+  examples above reopened with checked camera depth, viewport hits and
+  face, edge, vertex, shell and solid selections.
+
+**Verification on 2026-12-31.** The [acceptance record](stage-4-acceptance.md#recorded-runs-for-milestone-116)
+contains the final test counts. All 224 OCCT tests, 24 standalone and
+compatibility tests and 141 distinct FreeCAD integration tests passed.
+All 30 selected rechecks in the BIM-free build passed as well. The
+[benchmarks](periodic-gyroids.md#measured-creation-times) include
+fresh builds, worker profiles, GUI frames, revisits and work limits.
+The [stress test](../tests/freecad_occt8/repeat_stress.py) checks
+rectangular arrays, classifications and cancellation in real workers.
+
+Local logs are in the ignored directory `build-occt-implicit/repeat-checks/`.
+See `core13.log`, `fc7.log` and `refresh15.log` for the final builds.
+`occtPassed.log`, `compatVerified.log`, `releaseA.log` through
+`releaseD.log`, `releaseNoBIM.log`, `releaseExamples.log`, `releaseMaps.log`
+and `stressRelease.log` cover verification. `finalAudit.log` summarizes
+the results. Use the scripts and CSV files in `benchmark/` for comparisons
+on another workstation.
+
+**Remaining work.** This advances the performance part of Stage 6.
+General repetition on partial periods, multiple field families and
+curved carriers still needs its own proofs. Profile contact checks and
+viewport memory before lifting any work limits. Stage 5 exchange and
+manufacturing validation remain open.
+
+## Local full build, 2026-12-30
+
+Use the [Linux build and checks](TRY_IT.md#check-the-full-build). The OCCT 8
+build includes BIM and the native Implicit workbench. Lark 1.3.1 was staged
+under `build-freecad-occt8/lib` from a local FreeCAD AppImage. Install Lark
+for the configured Python on clean builds. The local IfcOpenShell geometry
+plugin links OCCT 8.0, so keep it separate from the fork's 8.1 libraries.
+SHP, JT, Netgen and PCL support also remain unavailable in this build.
+
+The FreeCAD fork handles Python libraries loaded from Linux
+`glibc-hwcaps` directories. All 21 workbenches activated under Qt offscreen.
+The document test saved and reopened both a native gyroid and a Part cut.
+For sandboxed tests use a private
+writable `/tmp` and set `TMPDIR=/tmp`. GoogleTest stream capture writes
+there directly. The extensionless backup test also failed with a long
+workspace temporary path and passed under `/tmp`.
+
+Final checks under `build-freecad-occt8/full-checks/` include `verified.log`
+(2,514 passed, two skipped, eight disabled), `native-final.log` (14 selected
+checks passed), `scad-final.log` (26 passed), and `bim-final.log` (327 tests,
+24 IFC skips, one expected failure, no unexpected failures).
+
+### Local test build without BIM
+
+Run `./build-freecad-no-bim/bin/FreeCAD` in this checkout. This Linux test
+copy contains the standard workbenches except BIM. It uses the parent
+build's Python dependencies and the matched OCCT 8.1 libraries. Keep the
+build directories together. The [build guide](TRY_IT.md#exclude-bim)
+also covers a rebuild and a per-launch switch for an existing full build.
+
+- Use `./build-sandbox/refresh-without-bim.sh` after rebuilding the full
+  GUI locally. This machine-specific helper stages real Python modules
+  so that FreeCAD can validate their paths during restore. It adjusts
+  library search paths only in the copies. Loading two copies of Part
+  causes incompatible Python types even with the same OCCT version.
+- The activation check covered 20 workbenches. All eight example files
+  reopened and verified 12 native results. The largest surface error
+  bound was 0.070025 mm. The OpenGL 4.6 desktop check exercised a selected
+  gyroid edge and compared two views of a Part cut with navigation
+  animations enabled.
+- In `build-freecad-occt8/full-checks/`, `nb-stage4-final.log` records 21
+  passing integration checks on this copy. `nb-library-audit.log` covers
+  71 executables and libraries with no missing or conflicting dependencies.
+  `option-verify.log` records a rebuild in an isolated copy with BIM off
+  and then on. All 20 and 21 workbenches activated, respectively.
+- Run `TestCAMApp` in FreeCADCmd and `TestCAMGui` in FreeCAD. The app
+  suite includes headless fixtures. Both suites passed in their respective
+  processes. The FEM checks skipped seven Mystran tests without pyNastran.
+- The OpenSCAD fixes keep the AppImage check in scope at workbench
+  initialization and locate twisted cross-sections by height along the
+  guide helix. The 90° regression produced 4000.000746 mm³ on OCCT 7.9.3
+  and 8.1. The published Stage 4 revisions below predate these fixes.
 
 ## Milestone 115 — Stage 4 FreeCAD integration
 

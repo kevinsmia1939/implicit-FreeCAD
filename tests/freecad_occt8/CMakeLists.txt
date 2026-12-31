@@ -682,3 +682,10 @@ set_tests_properties(implicit_occt8_native_trim_sweep PROPERTIES
     PASS_REGULAR_EXPRESSION "Native trim sweep passed"
     FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
     FIXTURES_REQUIRED occt8_runtime TIMEOUT 900)
+add_test(NAME implicit_occt8_repeat_reference
+    COMMAND "${IMPLICIT_MIGRATION_BUILD}/bin/FreeCADCmd" "${CMAKE_CURRENT_SOURCE_DIR}/trim_reference.py")
+set_tests_properties(implicit_occt8_repeat_reference PROPERTIES
+    ENVIRONMENT "IMPLICIT_REFERENCE_REPEATS=1"
+    PASS_REGULAR_EXPRESSION "Native repeated gyroid reference checks passed"
+    FAIL_REGULAR_EXPRESSION "Traceback|Exception while processing file"
+    FIXTURES_REQUIRED occt8_runtime TIMEOUT 900)

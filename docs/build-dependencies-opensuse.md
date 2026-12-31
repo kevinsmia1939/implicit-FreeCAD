@@ -1,5 +1,42 @@
 # FreeCAD core-build dependency audit: openSUSE Tumbleweed
 
+## Standard Linux workbenches including BIM
+
+Use the [full build instructions](TRY_IT.md#build-the-linux-gui) for the
+current fork. The earlier minimal configurations below deliberately
+omit several workbenches. The standard build keeps FEM enabled. The
+Linux defaults leave optional Netgen and PCL support disabled.
+To build without BIM and skip its Lark, IfcOpenShell and pyshp checks,
+use [`--without-bim`](TRY_IT.md#exclude-bim).
+
+The local configuration uses the following dependencies in addition to
+the basic Qt 6, Python, Coin and OCCT stack.
+
+- FEM and MeshPart use the bundled SMESH, VTK 9.7.1 and MEDFile 5.0.0.
+  The MED CMake targets also reference the Fortran wrapper. Check that
+  `libmedfwrap` is present even when compiling only C++.
+- CAM and FlatMesh use pybind11. Assembly uses the OndselSolver submodule.
+  Initialize the nested FreeCAD submodules on a new clone.
+- The default developer tests link GoogleTest and GoogleMock. The local
+  system provided only GoogleTest. Both libraries were built together
+  from v1.18.0 under the ignored build directory. CMake caches their
+  combined include directory in `GTEST_INCLUDE_DIR` and their four static
+  libraries in `GTEST_LIBRARY`, `GTEST_MAIN_LIBRARY`, `GMOCK_LIBRARY`
+  and `GMOCK_MAIN_LIBRARY`.
+- The existing SpaceMouse runtime is libspnav 1.2. The local build
+  uses matching v1.2 headers, including the configured `spnav_config.h`.
+  The cache entries are `SPNAV_INCLUDE_DIR` and `SPNAV_LIBRARY`.
+- The local Python user site contains VTK 9.3.1. The build's `Ext`
+  directory points to the system `vtkmodules` and `vtk.py` for 9.7.1.
+  A local PyAV 19.1.0 build against FFmpeg 9.1 is also available there.
+  These links apply only to this build. A machine with matching development
+  files and Python modules can use ordinary CMake discovery.
+
+The build script never installs packages. Caches, test runs, locally
+compiled dependencies and the `Ext` links are machine-specific and stay
+out of Git. Recreate local dependencies and reconfigure if you move or
+remove the build directories.
+
 ## OCCT 8 migration addition (2026-10-15)
 
 The existing OCCT 7 FreeCAD build still needs no new packages for the native

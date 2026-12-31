@@ -11,6 +11,23 @@ Select its faces, edges and vertices or edit the dimensions, period and level.
 The same menu offers the separate, restricted four-object solid workflow and
 the field-only preview.
 
+[Download the illustrated tutorial (PDF)](docs/gyroid-tutorial.pdf) or
+[follow the first steps online](docs/first-gyroid.md). The tutorial covers
+one editable gyroid, 1,000 units and 8,000 units in the same 10 mm cube.
+You can also [open the three example models](examples/gyroids/README.md).
+
+To [build 1,000 periods in one solid](docs/periodic-gyroids.md), keep the
+10 mm cube, set **Period** to **1 mm** and enable **Build solid**. At the
+default level and 0.1 mm target, **0.5 mm** gives **8,000 periods**.
+On the [test workstation](docs/periodic-gyroids.md#gui-latency), **Apply**
+displayed the validated preview in 1.08 s for 1,000 periods and 2.09 s
+for 8,000. Click **OK** to make its faces, edges and vertices selectable.
+
+For a local Linux build with the [standard workbenches](docs/TRY_IT.md#build-the-linux-gui),
+run `./build-full-freecad.sh --build-only`. Add `--without-bim` to exclude BIM
+while keeping FEM, CAM and Assembly. Omit `--build-only` to launch the GUI
+when compilation succeeds.
+
 | Editable gyroid | Common with a cylinder |
 | --- | --- |
 | ![One period in a 10 mm cube](docs/images/stage2-gyroid.png) | ![Retained gyroid inside a 3 mm radius cylinder](docs/images/stage2-cylinder.png) |

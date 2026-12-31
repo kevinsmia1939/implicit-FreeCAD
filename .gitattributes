@@ -1,0 +1,3 @@
+# Keep the tutorial and editable FreeCAD documents intact on all platforms.
+*.pdf binary
+*.FCStd binary

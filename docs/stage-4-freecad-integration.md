@@ -211,6 +211,10 @@ and runtime addresses cannot confer validity on reload.
    adopt the stored topology if the record, decoded graph and fresh
    construction agree. History, classification, numerical bounds and
    the display come from the new check.
+   [Whole-period gyroids](periodic-gyroids.md) saved with the adaptive
+   builder may need a second check using that construction to preserve
+   their mapped references. The stored graph must match byte for byte
+   after requalification. Each check obeys the current work limits.
 3. Changed operands or a different numerical representation can require
    a fresh result. Legacy recipe-only documents build from their inputs
    and gain a topology record on the next save. A legacy boundary
@@ -328,7 +332,7 @@ python3 tools/with_xvfb.py ctest --test-dir build --output-on-failure
 python3 tools/with_xvfb.py ctest --test-dir build-freecad-occt8/migration-tests --output-on-failure
 ```
 
-On a host with a time limit per command, the recorded 140-test
+On a host with a time limit per command, the current 141-test
 configuration can also run in two batches. Check the count with
 `ctest --test-dir build-freecad-occt8/migration-tests -N` if the
 configuration has changed. CTest repeats the two runtime checks in
@@ -336,9 +340,10 @@ the second batch.
 
 ```bash
 python3 tools/with_xvfb.py ctest --test-dir build-freecad-occt8/migration-tests -I 1,105 --output-on-failure
-python3 tools/with_xvfb.py ctest --test-dir build-freecad-occt8/migration-tests -I 106,140 --output-on-failure
+python3 tools/with_xvfb.py ctest --test-dir build-freecad-occt8/migration-tests -I 106,141 --output-on-failure
 ```
 
-Stage 4 covers the workflows above. Manufacturing exchange, generic
-UV-based tools on implicit faces, arbitrary field combinations and
-large-scale computation require separate work.
+Stage 4 covers the workflows above. [Repeating gyroids](periodic-gyroids.md)
+on aligned boxes now reuse a certified section. Manufacturing exchange,
+generic UV-based tools on implicit faces, arbitrary field combinations
+and scaling other field families require separate work.

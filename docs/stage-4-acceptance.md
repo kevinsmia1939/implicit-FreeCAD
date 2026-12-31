@@ -142,7 +142,7 @@ private Xvfb displays with separate configurations.
 | Requirement | Evidence |
 | --- | --- |
 | Owned representation | [TrimGeometry](../FreeCAD/src/Mod/Implicit/App/TrimGeometry.h) implements the persistent `Geometry` property and `Data::ComplexGeoData`. The [consumer checks](../FreeCAD/src/Mod/Implicit/Tests/native_trim_consumer_smoke.py) verify placed snapshots, detached copies, facet provenance, individual solid queries and refusal of implicit faces as Part shapes. |
-| Storage and migration | [Eight OCCT cases](../OCCT/src/ModelingAlgorithms/TKTopAlgo/GTests/BRepClass3d_ImplicitTrimIO_Test.cxx) exercise both sides, disconnected components, curved supports, placements, empty and contact cases, changed inputs, cancellation and malformed records including a valid checksum over inconsistent topology. The [FCStd test](../FreeCAD/src/Mod/Implicit/Tests/native_trim_persistence_smoke.py) checks file and inline storage, recipe migration, transactions, ownership after close, stale records, missing members, unsupported versions and deliberate repair. |
+| Storage and migration | [Nine OCCT cases](../OCCT/src/ModelingAlgorithms/TKTopAlgo/GTests/BRepClass3d_ImplicitTrimIO_Test.cxx) exercise both sides, disconnected components, curved supports, placements, empty and contact cases, changed inputs, cancellation and malformed records including a valid checksum over inconsistent topology. The [FCStd test](../FreeCAD/src/Mod/Implicit/Tests/native_trim_persistence_smoke.py) checks file and inline storage, recipe migration, transactions, ownership after close, stale records, missing members, unsupported versions and deliberate repair. |
 | Restore failure and recovery | The [damaged-file GUI test](../FreeCAD/src/Mod/Implicit/Tests/native_trim_restore_gui_smoke.py) truncates one record while retaining a dependent graph and cached Part results. It checks immediate withdrawal of an annotation, a reference, an extrusion and a compound, then repairs, saves and reopens the chain. It removes the original source through a link and checks undo and redo. Healthy documents also keep these consumers unavailable during verification. |
 | Semantic selections | [LinkSub and LinkSubList](../FreeCAD/src/Mod/Implicit/Tests/native_trim_reference_smoke.py) follow mapped elements after a radius edit and reordering of the source shell. The same test checks old numeric suffixes, eight separate islands, copying, changing sides, failure and recovery after reopening. [GUI selection](../FreeCAD/src/Mod/Implicit/Tests/native_trim_workbench_gui_smoke.py) follows an edge that changes index. |
 | Viewport feedback | The [mouse test](../FreeCAD/src/Mod/Implicit/Tests/native_trim_highlight_gui_smoke.py) checks 18 hover and click sequences using Qt events and framebuffer comparisons. It covers the implicit face, a cap, a physical edge, a vertex, an instance with visible and hidden source, a contact circle and an isolated point. It checks control of the shared coordinate range on whole-object selection, instance isolation and clearing after layer changes, including under a stationary mouse. Direct visibility changes and the Space command preserve highlights for retained picks. The test compares the rendered pixels before and after toggling the source or its link. |
@@ -155,7 +155,55 @@ private Xvfb displays with separate configurations.
 | Composition | [Material tests](../FreeCAD/src/Mod/Implicit/Tests/native_trim_material_smoke.py) check both orders, contained reverse Cut, three same-field operations, a drilled carrier, analytic volume intervals and unsuitable inputs. The [GUI chain](../FreeCAD/src/Mod/Implicit/Tests/native_trim_material_gui_smoke.py) uses actual Part commands in a placed Part and through a link. It checks cancellation, edits, resource exhaustion, invalidation of the chain, recovery and restoration. |
 | End-to-end examples | The [references demo](../examples/native_references.py) changes a measured edge from 6.201 to 6.220 mm and updates a conventional extrusion. The [material demo](../examples/native_material.py) resizes a through-bore. Both verify undo and redo. Six earlier Stage 3 files were also opened, migrated to new files and reopened without changing the originals. All 204 face and solid keys matched. |
 
-#### Recorded runs
+#### Repeated gyroids
+
+The [repeat checks](periodic-gyroids.md#independent-geometry-checks)
+extend this matrix with direct measurements on large solid arrays. The
+[editor test](../FreeCAD/src/Mod/Implicit/Tests/native_trim_editor_gui_smoke.py)
+commits the exact preview, checks native selection paths, saves and reopens
+1,000 periods, previews 8,000, then exceeds the triangle budget and cancels.
+The previously accepted solid and its selection paths must survive.
+The test also revisits an exact recipe via undo history and checks
+that a changed volume tolerance and an expired owner both start new jobs.
+The [viewport test](../FreeCAD/src/Mod/Implicit/Tests/native_trim_gui_smoke.py)
+waits for the first complete frame before checking every displayed point
+against the camera's depth range.
+
+The [kernel tests](../OCCT/src/ModelingAlgorithms/TKTopAlgo/GTests/BRepClass3d_ImplicitBody_Test.cxx)
+also discard the display and classify points throughout the 8,000-period
+solids at both pitches and with both material signs. At a 1 mm pitch,
+an independent 10³ case fits exactly 82,008 triangles. Reducing the
+budget by one must reject it without publishing geometry.
+The contact tests check each overlapping pair once with an
+available pool and again with all workers reserved, including rejection
+and cancellation cases. [Archive verification](../OCCT/src/ModelingAlgorithms/TKTopAlgo/GTests/BRepClass3d_ImplicitTrimIO_Test.cxx)
+reconstructs the older adaptive topology before reusing its identifiers.
+
+#### Recorded runs for milestone 116
+
+On 2026-12-31 the OCCT 8.1 fork passed **224/224** kernel tests in ten
+suites. The umbrella suite passed **24/24** standalone and OCCT 7.9.3
+compatibility tests, excluding the separately counted 8.1 kernel executable.
+
+The full matched FreeCAD build passed **141/141 distinct tests** in
+four batches. The runtime checks repeated as fixtures in those batches
+count once. The BIM-free build separately passed **30/30** selected
+checks. Both builds returned identical results for the seven large-array
+reference models. The largest measured surface distance rounded up to
+0.085317 mm. The [measurements and analytical bounds](periodic-gyroids.md#independent-geometry-checks)
+cover all seven models.
+
+The [manual stress test](../tests/freecad_occt8/repeat_stress.py)
+verified 11,880 point classifications across 36 solid builds, eight
+triangle-limit refusals and 16 cancellations. Neither Common nor Cut
+exposed a partial result. Both rebuilt successfully after cancellation.
+Six documents from the previous build retained all 590 mapped elements.
+The [first gyroid](first-gyroid.md) and four new saved arrays reopened
+in the BIM-free GUI with all displayed points in the camera depth range,
+viewport hits and selection paths for faces, edges, vertices, shells
+and solids.
+
+#### Recorded runs for milestone 115
 
 On 2026-12-29 the umbrella suite passed **25/25** in 479.97 s, including
 the OCCT 7.9.3 compatibility process. One entry ran the **215/215**

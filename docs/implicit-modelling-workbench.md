@@ -1,5 +1,8 @@
 # Implicit Modelling workbench
 
+New to the workbench? [Create your first gyroid](first-gyroid.md) in six steps
+or use the [illustrated PDF](gyroid-tutorial.pdf) to build up to 8,000 units.
+
 Launch `build-freecad-occt8/bin/FreeCAD` and choose **Implicit Modelling**.
 If you are updating an older development build, [rebuild both forks](stage-4-freecad-integration.md#rebuild-and-verify)
 first. A stock FreeCAD installation lacks the required geometry types.
@@ -74,6 +77,21 @@ boundary disappears after an edit, check **Backend Status** first.
 An empty result with **Analytic contact only** is a successful computation.
 Enable **Show Contacts** to inspect it. A failed computation has no current
 geometry and the error measurements reset to zero.
+
+## Repeat a gyroid
+
+Use the dimensions and **Period** of one editable feature. For 1,000
+periods, double-click the default **Gyroid boundary**, set **Period** to
+**1 mm** and leave **Gyroid level** at zero. Enable **Build solid**,
+click **Apply** and check **Solids 1**. Choose **OK**. You can still
+select the external edges and vertices. There are no internal box walls.
+
+For a larger box with the same repeat count, use 100 mm on all three
+axes and **Period** 10 mm. For **8,000 periods** use a 10 mm cube with
+a 0.5 mm period or a 20 mm cube with a 1 mm period. Keep the 0.1 mm
+tolerance and level zero. Use exact multiples of the period on each axis. The
+[repeat guide](periodic-gyroids.md) lists measured times, supported
+levels and current limits.
 
 ## Preview and commit an edit
 

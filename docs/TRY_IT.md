@@ -1,5 +1,77 @@
 # Try the native build
 
+Once the GUI is running, follow the [gyroid tutorial (PDF)](gyroid-tutorial.pdf)
+or [open an editable example](../examples/gyroids/README.md).
+
+## Build the Linux GUI
+
+Start at the root of a recursive checkout with the FreeCAD and OCCT
+development dependencies available. The [build script](../build-full-freecad.sh)
+uses CMake and Ninja. It builds the fork's OCCT toolkits first, then FreeCAD
+with the default Linux workbenches including BIM. The script restores the
+workbench defaults in an existing focused build, including Assembly, CAM,
+FEM, Help, Reverse Engineering and Web. It uses two compile jobs and one
+link job. Close this build of FreeCAD before rebuilding its libraries.
+BIM requires Lark in the build interpreter and at runtime. IFC and SHP support
+require IfcOpenShell and pyshp respectively.
+
+```bash
+./build-full-freecad.sh --build-only
+./build-freecad-occt8/bin/FreeCAD
+```
+
+For a single build-and-launch command use `./build-full-freecad.sh`.
+Start the executable directly for subsequent sessions. To try the fork
+with temporary preferences and user add-ons disabled, append `--safe-mode`
+to the launch command.
+
+### Exclude BIM
+
+Use the following commands to skip BIM and its Python dependency checks.
+FEM, CAM, Assembly and the Implicit workbenches stay available.
+
+```bash
+./build-full-freecad.sh --without-bim --build-only
+./build-freecad-occt8/bin/FreeCAD --disable-addon BIM
+```
+
+The launch flag also works on an existing full build. CMake can leave
+old BIM files in a reused build directory. The flag prevents loading them
+without deleting files or changing your preferences. For a build and
+launch in one step, `./build-full-freecad.sh --without-bim` passes the
+flag automatically.
+
+### Dependencies
+
+The full build uses Qt 6, Python, PySide, Shiboken, RapidJSON, pybind11,
+VTK and MED development files. The default C++ tests need GoogleTest and
+GoogleMock. Use VTK Python bindings matching the VTK libraries linked to
+FEM. PyAV and Pillow enable Assembly video export. See the
+[openSUSE notes](build-dependencies-opensuse.md) for the local setup.
+
+## Check the full build
+
+Run these commands from the repository root. The activation check opens a
+separate GUI process, switches through every registered workbench and
+closes the process. A temporary profile keeps the test preferences separate.
+
+```bash
+build="$PWD/build-freecad-occt8"
+profile=$(mktemp -d)
+export FREECAD_USER_HOME="$profile"
+"$build/bin/FreeCAD" "$PWD/tools/check_workbenches.py"
+"$build/bin/FreeCADCmd" -t TestArch
+ctest --test-dir "$build" --output-on-failure
+unset FREECAD_USER_HOME
+```
+
+On a headless host, use `QT_QPA_PLATFORM=offscreen` for activation checks.
+For a check without BIM, add `--disable-addon BIM` before the workbench
+script and skip `TestArch`. On a Linux desktop, `./tools/check_gpu.sh`
+checks hardware rendering in the full build. It records the OpenGL
+renderer and saves two views of a drilled block. Run this check on a
+display with working OpenGL and leave the window visible until it closes.
+
 ## Try the integrated workbench
 
 From the repository root, start either example in the matching OCCT 8 build.
@@ -57,7 +129,9 @@ bash tools/launch_demo.sh --native-gyroid
 To start with an empty document, launch `./build-freecad-occt8/bin/FreeCAD`
 and click **Add gyroid** in **Implicit Modelling**. The first menu entry creates
 the same boundary. Select the object and change **Period** to 5 mm to see
-two periods along each edge. Try the [cylinder example](implicit-modelling-workbench.md#trim-a-cylinder).
+two periods along each edge. Set **Period** to 1 mm and enable **Build Solid**
+for [1,000 periods in one solid](periodic-gyroids.md). Try the
+[cylinder example](implicit-modelling-workbench.md#trim-a-cylinder).
 Choose **Add native gyroid solid** in the drop-down for the older, separately
 validated four-object model.
 

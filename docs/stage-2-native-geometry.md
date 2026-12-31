@@ -4,7 +4,7 @@ The [mixed topology gate](stage-4-acceptance.md#stage-2-mixed-boolean-topology)
 covers the boundary of the retained material. A result has OCCT faces sharing
 actual edges and vertices. The original scalar field defines the implicit
 surface. The conventional operand supplies the other surface equations.
-A separate adaptive tessellation supplies display coordinates and normals.
+A separate checked tessellation supplies display coordinates and normals.
 
 For a **10 × 10 × 10 mm gyroid**, start `build-freecad-occt8/bin/FreeCAD`,
 choose **Implicit Modelling** and click **Add gyroid**. The first entry in its
@@ -60,7 +60,10 @@ remains a separate command.
    geometry, finite extents and domain containment. The zero set, mask and
    outer placement move together. Numerically close placements never trigger
    the exact shared-frame path.
-2. The subdivision uses a padded, staggered lattice and conforming longest-edge
+2. For [exact gyroid repeats](periodic-gyroids.md#how-construction-works)
+   the builder can check a chart or a grid once and repeat it with shared
+   seam vertices. Only exterior sections get caps. The general subdivision
+   uses a padded, staggered lattice and conforming longest-edge
    bisection. A cell can be discarded only when interpolation bounds exclude a
    possible retained boundary. Equal signs at all corners alone cannot exclude
    a small enclosed component. Neighboring cells share roots by the minimal
@@ -139,8 +142,10 @@ the subdivision used to determine topology.
 
 ## The 0.1 mm budget
 
-The target is a model length. A gyroid value has no units. For each potentially
-active inequality the algorithm bounds the error between the smooth function
+The target is a model length. A gyroid value has no units. Whole-period
+boxes can use [separate chart and transport bounds](periodic-gyroids.md#how-construction-works)
+within the same total tolerance. For each potentially active inequality
+the general adaptive solver bounds the error between the smooth function
 and its nodal linear interpolant. With Hessian norm bound H, tetrahedron
 diameter D and radius R about its centroid, the Taylor contribution is at most
 H × min(R², 3D²/8) / 2. The bound also includes evaluation error and the
@@ -225,7 +230,9 @@ the camera's depth range before any scripted refit.
 
 ## Reference measurements
 
-These are results from the matched 8.1 development build on 2026-12-27.
+These are adaptive results from the matched 8.1 build on 2026-12-27.
+See the [new repeat measurements](periodic-gyroids.md#measured-creation-times)
+for the default and two-period boxes with the periodic builder enabled.
 Lengths are in mm. Each row gives the number of material regions, native
 faces/edges/vertices including chart seams, and disposable display triangles.
 Bounds are rounded **up**. The last column includes the upload allowance.
