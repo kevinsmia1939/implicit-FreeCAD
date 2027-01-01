@@ -1,0 +1,49 @@
+#!/bin/sh
+# SPDX-License-Identifier: LGPL-2.1-or-later
+set -eu
+appdir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+export APPDIR="$appdir"
+prefix=$appdir/usr
+lib=$prefix/lib64
+program=FreeCAD
+case "${1:-}" in
+    --freecadcmd) program=FreeCADCmd; shift ;;
+    --copy-examples)
+        if [ "$#" -ne 2 ]; then
+            echo 'Usage: --copy-examples NEW_DIRECTORY' >&2
+            exit 2
+        fi
+        mkdir -- "$2"
+        cp -- "$prefix/share/doc/implicit-FreeCAD/gyroid-tutorial.pdf" \
+            "$prefix/share/examples/First-Gyroid.FCStd" \
+            "$prefix/share/examples"/Gyroid-*.FCStd "$2/"
+        exit 0
+        ;;
+esac
+
+# Keep host Python installations, Qt plug-ins and additional copies of OCCT
+# out of this process. Do not export the private libc to child programs.
+unset LD_LIBRARY_PATH PYTHONUSERBASE PYTHONSTARTUP VIRTUAL_ENV QML_IMPORT_PATH QML2_IMPORT_PATH
+export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONHOME="$prefix"
+export PYTHONPATH="$prefix/Ext:$lib:$lib/python3.13/site-packages"
+export PATH_TO_FREECAD_LIBDIR="$lib"
+# Mirror the fork's OCCT env.install.sh resources for STEP, IGES and OCAF.
+occt=$prefix/share/occt
+export CSF_OCCTResourcePath="$occt" CSF_SHMessage="$occt/SHMessage" CSF_XSMessage="$occt/XSMessage"
+export CSF_MDTVTexturesDirectory="$occt/Textures" CSF_ShadersDirectory="$occt/Shaders"
+export CSF_TObjMessage="$occt/TObj" CSF_XmlOcafResource="$occt/XmlOcafResource"
+export CSF_StandardDefaults="$occt/StdResource" CSF_PluginDefaults="$occt/StdResource"
+export CSF_StandardLiteDefaults="$occt/StdResource" CSF_XCAFDefaults="$occt/StdResource"
+export CSF_TObjDefaults="$occt/StdResource" CSF_MIGRATION_TYPES="$occt/StdResource/MigrationSheet.txt"
+export CSF_IGESDefaults="$occt/XSTEPResource" CSF_STEPDefaults="$occt/XSTEPResource"
+export QT_PLUGIN_PATH="$prefix/plugins" QT_QPA_PLATFORM_PLUGIN_PATH="$prefix/plugins/platforms"
+export QT_QPA_PLATFORM="${FREECAD_QT_QPA_PLATFORM:-${QT_QPA_PLATFORM:-xcb}}"
+export QTWEBENGINEPROCESS_PATH="$prefix/libexec/webengine"
+export QTWEBENGINE_RESOURCES_PATH="$prefix/resources"
+export QTWEBENGINE_LOCALES_PATH="$prefix/translations/qtwebengine_locales"
+if [ -z "${SSL_CERT_FILE:-}" ]; then
+    for ca in /etc/ssl/certs/ca-certificates.crt /etc/ssl/ca-bundle.pem /etc/pki/tls/certs/ca-bundle.crt; do
+        if [ -r "$ca" ]; then export SSL_CERT_FILE="$ca"; break; fi
+    done
+fi
+exec "$lib/ld-linux-x86-64.so.2" --library-path "$lib" "$prefix/bin/$program" "$@"

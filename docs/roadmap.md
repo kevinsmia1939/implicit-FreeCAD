@@ -1,10 +1,28 @@
 # Technical roadmap
 
+## Milestone 117 — BIM-enabled Linux preview
+
+- [Run the AppImage](TRY_IT.md#run-the-linux-appimage) or
+  [package the matched build](TRY_IT.md#package-the-linux-appimage).
+  The x86-64 preview includes the native OCCT 8 kernel, BIM, FEM, CAM
+  and Assembly. The separate BIM-free test copy is retired.
+- [Follow the combined tutorial](gyroid-tutorial.pdf) from the first
+  gyroid to a 2 mm Part extrusion on a flat cap. All four models ship
+  in the image. Direct extrusion of curved field faces remains open.
+- [Validation and limitations](HANDOFF.md#milestone-117--bim-enabled-linux-preview)
+  cover the 21 workbenches, editing, geometry, BIM, restart and
+  packaging checks. Further portability work includes another Linux
+  distribution, dedicated GPU testing and compatible IFC and SHP support.
+
 ## Milestone 116 — Faster repeating gyroids
 
 The [illustrated PDF tutorial](gyroid-tutorial.pdf) and
 [editable models](../examples/gyroids/README.md) walk through the
 one-object GUI workflow from one unit to 8,000.
+
+The [tree editing follow-up](HANDOFF.md#tree-editing-follow-up-to-milestone-116)
+checks that double-clicking a new or reopened **Gyroid boundary** opens
+the preview editor and that accepting an edit adds one undo step.
 
 The [native repeat guide](periodic-gyroids.md) covers the supported
 whole-period boxes, performance measurements and geometric limits.
@@ -24,8 +42,8 @@ the result still held by undo history. The original work limits still apply.
 ## Full Linux build follow-up
 
 The [workbench activation check](TRY_IT.md#check-the-full-build) covers the
-standard Linux build with Implicit Modelling. The [BIM-free build](TRY_IT.md#exclude-bim)
-also passed the desktop OpenGL check and reopened all eight Stage 4 examples.
+standard Linux build with Implicit Modelling. The earlier BIM-free test
+copy passed the desktop OpenGL check and reopened all eight Stage 4 examples.
 Optional checks remaining for the BIM build include IFC with an OCCT-compatible
 IfcOpenShell and SHP with pyshp. See the [local build notes](HANDOFF.md#local-full-build-2026-12-30).
 

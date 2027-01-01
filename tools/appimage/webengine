@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: LGPL-2.1-or-later
+set -eu
+prefix=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+exec "$prefix/lib64/ld-linux-x86-64.so.2" --library-path "$prefix/lib64" "$prefix/libexec/QtWebEngineProcess" "$@"

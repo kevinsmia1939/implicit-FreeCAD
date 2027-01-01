@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=implicit-FreeCAD
+Comment=Model gyroids and edit native implicit geometry in the FreeCAD fork
+Exec=AppRun %F
+Icon=org.freecad.ImplicitFreeCAD
+Terminal=false
+Categories=Graphics;Engineering;
+StartupNotify=true
+StartupWMClass=FreeCAD
+MimeType=application/x-extension-fcstd;model/step;model/stl;

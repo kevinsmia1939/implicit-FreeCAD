@@ -37,6 +37,31 @@ compiled dependencies and the `Ext` links are machine-specific and stay
 out of Git. Recreate local dependencies and reconfigure if you move or
 remove the build directories.
 
+## AppImage packaging
+
+The [packager](../tools/build-appimage.sh) targets the x86-64 Tumbleweed
+layout with Python 3.13, Qt 6 and the standard `/usr/local` CMake prefix.
+It needs Bash, CMake, Git, curl, the GNU core utilities, binutils
+(`readelf`), `desktop-file-validate`, the system Python RPM bindings and
+the Qt WebEngine helper, resources and translations. The Python package
+and Qt plug-in lists are in [stage.py](../tools/appimage/stage.py).
+Lark and PyAV may come from the system or the local build trees described
+above. The packager reads the system RPM database and excludes user
+site-packages.
+
+Keep the matching OCCT 8 libraries under `build-occt-implicit/lin64/gcc/lib`.
+The build copies their resources from `OCCT/resources`. It includes a
+private Linux loader for the glibc used by the fork. The system graphics
+driver, libdrm and libgbm stay on the host. A fresh packaging run downloads
+the pinned AppImage tools to `build-appimage/tools`. Once those files have
+passed the checksums in the script they can be reused offline. A checksum
+error requires inspecting the version and origin of the replacement before
+updating the pins.
+
+Follow the [package and test instructions](TRY_IT.md#package-the-linux-appimage).
+The image includes a source revision for each native fork, the installed
+third-party notices and a table of packages and build service revisions.
+
 ## OCCT 8 migration addition (2026-10-15)
 
 The existing OCCT 7 FreeCAD build still needs no new packages for the native

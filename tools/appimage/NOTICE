@@ -1,0 +1,16 @@
+implicit-FreeCAD is an experimental fork of FreeCAD.
+https://github.com/kevinsmia1939/implicit-FreeCAD
+
+The native field, topology, selection and editing extensions modify FreeCAD
+and Open CASCADE Technology. See the FreeCAD and OCCT source.txt files in
+the parent directory for the two exact revisions and their license files.
+The build instructions are in docs/TRY_IT.md and tools/appimage in the
+umbrella repository. These components use the GNU Lesser General Public
+License. OCCT includes the additional exception shipped with its sources.
+
+For notices about third-party components see the surrounding directories,
+FreeCAD's ThirdPartyLibraries.html and packages.tsv. The table identifies
+the openSUSE binary packages, source RPMs, licenses and upstream projects.
+The libraries are dynamically linked. To inspect or replace them locally,
+extract the AppImage with --appimage-extract, edit the extracted AppDir
+and run its AppRun entry point. The Linux OpenGL driver comes from the host.

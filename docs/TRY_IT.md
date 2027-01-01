@@ -3,6 +3,42 @@
 Once the GUI is running, follow the [gyroid tutorial (PDF)](gyroid-tutorial.pdf)
 or [open an editable example](../examples/gyroids/README.md).
 
+## Run the Linux AppImage
+
+Download the [x86-64 AppImage](https://github.com/kevinsmia1939/implicit-FreeCAD/releases/download/v27.1.0-implicit.20261231/implicit-FreeCAD-27.1.0-20261231-Linux-x86_64.AppImage)
+and [SHA256SUMS](https://github.com/kevinsmia1939/implicit-FreeCAD/releases/download/v27.1.0-implicit.20261231/SHA256SUMS)
+to the same folder. Open a terminal there. Check for an **OK** line for
+the AppImage before running it.
+
+```bash
+image=implicit-FreeCAD-27.1.0-20261231-Linux-x86_64.AppImage
+grep -F "  $image" SHA256SUMS | sha256sum --check - &&
+    chmod +x "$image" && "./$image"
+```
+
+In FreeCAD choose **File → New**, switch to **Implicit Modelling** and
+click **Add gyroid**. Double-click **Gyroid boundary** in the tree to
+open the editor. Choose **BIM** from the workbench selector for walls
+and other architectural objects.
+
+The same file includes the PDF and four example documents. Copy them
+to a **new** directory with the first command below. The next two
+commands are optional. Use the second to run without FUSE or the third
+for the command-line application.
+
+```bash
+"./$image" --copy-examples Gyroid-examples
+APPIMAGE_EXTRACT_AND_RUN=1 "./$image" --safe-mode
+"./$image" --freecadcmd --console 'import FreeCAD, Part; print(FreeCAD.Version(), Part.OCC_VERSION)'
+```
+
+This development preview was tested on openSUSE Tumbleweed x86-64
+with X11 and software OpenGL. Other distributions and GPU drivers still
+need testing. It uses the host graphics driver, fonts and system trust
+store. It includes BIM, FEM, CAM and Assembly. IFC, SHP, Netgen and PCL
+are unavailable in this build. External FEM solvers are separate.
+Use **File → Save As** when trying the preview on existing documents.
+
 ## Build the Linux GUI
 
 Start at the root of a recursive checkout with the FreeCAD and OCCT
@@ -48,6 +84,43 @@ VTK and MED development files. The default C++ tests need GoogleTest and
 GoogleMock. Use VTK Python bindings matching the VTK libraries linked to
 FEM. PyAV and Pillow enable Assembly video export. See the
 [openSUSE notes](build-dependencies-opensuse.md) for the local setup.
+
+## Package the Linux AppImage
+
+Use the [openSUSE packaging prerequisites](build-dependencies-opensuse.md#appimage-packaging)
+and a recursive Git checkout. Run these commands from its root. The
+packager checks the FreeCAD revision and the BIM, FEM, GUI and Implicit
+build settings. It stages a private install under `build-appimage/stage.*`,
+verifies its packaging tools by SHA-256 and refuses to replace an
+existing image. It leaves the installed FreeCAD and system libraries alone.
+
+```bash
+./build-full-freecad.sh --build-only
+out=$(mktemp -d "$PWD/build-appimage-output.XXXXXXXX")
+./tools/build-appimage.sh "$out"
+images=("$out"/*.AppImage)
+image=${images[0]}
+profile=$(mktemp -d)
+(
+    export HOME="$profile" FREECAD_USER_HOME="$profile"
+    export XDG_CONFIG_HOME="$profile/config" XDG_DATA_HOME="$profile/data"
+    export XDG_CACHE_HOME="$profile/cache"
+    "$image" --safe-mode "$PWD/tools/check_workbenches.py"
+    "$image" --safe-mode "$PWD/tools/appimage/check_geometry.py"
+    python3 tools/appimage/check_restart.py "$image"
+    "$image" --freecadcmd --safe-mode -t TestArch
+)
+```
+
+The GUI checks open and close their own sessions. Run them on a working
+desktop or use `python3 tools/with_xvfb.py dbus-run-session --` before
+each GUI command on a headless machine. Repeat with
+`APPIMAGE_EXTRACT_AND_RUN=1` for the FUSE-free path. To inspect notices,
+versions and upstream sources, run `"$image" --appimage-extract` in an
+empty directory and open `squashfs-root/usr/share/licenses/packages.tsv`.
+The [release](https://github.com/kevinsmia1939/implicit-FreeCAD/releases/tag/v27.1.0-implicit.20261231)
+provides separate source archives for the fork with its submodules and
+for runtime dependencies.
 
 ## Check the full build
 

@@ -30,7 +30,7 @@ WIDTH, HEIGHT = A4
 LEFT, RIGHT = 41, WIDTH - 41
 INK, BODY = "#102F42", "#263F4B"
 TEAL, MUTED, LINE, MINT = "#006E69", "#475F6E", "#CBD9DE", "#EAF6F4"
-CHAPTERS = ("Start", "Build a solid", "1,000 units", "8,000 units")
+CHAPTERS = ("Start", "Build a solid", "1,000 units", "8,000 units", "Part Extrude")
 for face in ("Regular", "Bold"):
     pdfmetrics.registerFont(TTFont(face, str(FONT_DIR / f"Arimo-{face}.ttf")))
 pdfmetrics.registerFontFamily("Regular", normal="Regular", bold="Bold")
@@ -94,7 +94,7 @@ def page(number, title):
     pdf.drawPath(path, stroke=1, fill=0)
     label(LEFT + 27, 41, "implicit-FreeCAD", 13)
     label(LEFT + 148, 40, "GUI TUTORIAL", 9.4, TEAL)
-    label(RIGHT, 41, f"0{number}   /   04", 10.4, MUTED, right=True)
+    label(RIGHT, 41, f"{number:02d}   /   {len(CHAPTERS):02d}", 10.4, MUTED, right=True)
     rect(LEFT, 58, RIGHT - LEFT, .8, LINE)
     label(LEFT, 106, title, 31)
     length = (RIGHT - LEFT) / len(CHAPTERS)
@@ -108,13 +108,13 @@ def page(number, title):
                      relative=0, thickness=0)
 
 
-def step(number, top, heading):
+def step(number, top, heading, x=LEFT):
     pdf.setFillColor(HexColor(TEAL))
-    pdf.circle(LEFT + 10.5, HEIGHT - top - 10.5, 10.5, stroke=0, fill=1)
+    pdf.circle(x + 10.5, HEIGHT - top - 10.5, 10.5, stroke=0, fill=1)
     pdf.setFillColor(HexColor("#FFFFFF"))
     pdf.setFont("Bold", 10.8)
-    pdf.drawCentredString(LEFT + 10.5, HEIGHT - top - 14.2, str(number))
-    label(LEFT + 31, top + 15, heading, 14.5)
+    pdf.drawCentredString(x + 10.5, HEIGHT - top - 14.2, str(number))
+    label(x + 31, top + 15, heading, 14.5)
 
 
 def note(top, title, content):
@@ -129,13 +129,13 @@ def start():
     image("gyroid-1-10mm", 298, 104, 262)
     text(LEFT, 134, 247, 232,
          "Make one editable solid in a <b>10 mm cube</b>. "
-         "Then change a single setting to fit <b>1,000</b> or <b>8,000</b> repeating units "
-         "inside the same box.", 14.3, 20.2)
+         "Fit <b>1,000</b> or <b>8,000</b> units in that box, then use <b>Part Extrude</b> "
+         "on the original gyroid.", 14.3, 20.2)
     label(LEFT, 256, "Before you start", 13.5, TEAL)
     text(LEFT, 267, 248, 341,
-         "Launch the <b>implicit-FreeCAD</b> fork built with its matching OCCT 8 kernel. "
-         "The standard FreeCAD release lacks the native workbench used here.")
-    link(LEFT, 358, "Build and launch instructions", GUIDE + "TRY_IT.md#build-the-linux-gui")
+         "Launch <b>implicit-FreeCAD</b> using the Linux AppImage or a local build with "
+         "the matching OCCT 8 kernel. This tutorial uses the fork’s native workbench.")
+    link(LEFT, 358, "Download, build and launch instructions", GUIDE + "TRY_IT.md")
     rect(LEFT, 393, RIGHT - LEFT, .8, LINE)
 
     step(1, 416, "Open a document")
@@ -150,8 +150,8 @@ def start():
     image("first-gyroid-menu", 312, 513, 242)
     step(3, 607, "Check the Model tree")
     text(72, 635, 217, 692,
-         "Wait for one <b>Gyroid boundary</b> to appear. "
-         "You’ll use this same object throughout the tutorial.")
+         "Wait for one <b>Gyroid boundary</b>. "
+         "If you see only <b>Gyroid</b>, undo and use the first menu item.")
     image("first-gyroid-tree", 312, 618, 195)
     note(697, "Did four objects appear?",
          "Press <b>Ctrl+Z</b> and repeat step 2. Choose the first item in the menu. "
@@ -167,8 +167,8 @@ def solid():
     image("first-gyroid-panel", 283, 181, 271)
     step(4, 180, "Open the editor")
     text(72, 208, 192, 265,
-         "Double-click <b>Gyroid boundary</b> in the tree. In <b>Edit native geometry</b>, "
-         "check <b>Build solid</b>.")
+         "Double-click <b>Gyroid boundary</b> or select it and choose <b>Edit native geometry</b>. "
+         "Check <b>Build solid</b>.")
     step(5, 272, "Keep the defaults")
     text(72, 300, 193, 399,
          "Leave <b>Length</b>, <b>Width</b>, <b>Height</b> and <b>Period</b> at <b>10 mm</b>. "
@@ -277,6 +277,46 @@ def dense():
     pdf.showPage()
 
 
+def extrude():
+    page(5, "Extrude a flat gyroid face")
+    text(LEFT, 125, 512, 165,
+         "Reopen <b>First-Gyroid.FCStd</b> from page 2. A flat face where the gyroid meets "
+         "the box is called a <b>cap</b>. You’ll extend one cap by 2 mm.", 13, 18)
+    x = 299
+    width = RIGHT - x
+    image("gyroid-cap-selection", LEFT, 178, 240)
+    step(13, 178, "Select a cap", x)
+    text(x, 208, width, 344,
+         "In <b>Implicit Modelling</b>, click the larger flat top region in the 3D view. "
+         "Only that region should turn blue.<br/><br/>"
+         "Each separate top region is a different face. Part Extrude cannot use the curved "
+         "implicit wall directly.")
+    rect(LEFT, 355, RIGHT - LEFT, .8, LINE)
+    image("gyroid-cap-dialog", LEFT, 366, 240)
+    step(14, 366, "Link the face to Part", x)
+    text(x, 396, width, 538,
+         "Choose <b>Implicit Modelling → Link a native edge, vertex or conventional cap</b>. "
+         "FreeCAD creates and selects <b>Native reference</b>.<br/><br/>"
+         "Switch to the <b>Part</b> workbench. Choose <b>Part → Extrude</b>. "
+         "Check that <b>Native reference</b> is selected in the <b>Shape</b> list.")
+    rect(LEFT, 544, RIGHT - LEFT, .8, LINE)
+    image("gyroid-cap-result", LEFT, 555, 240)
+    step(15, 555, "Create the solid", x)
+    text(x, 585, width, 731,
+         "Choose <b>Along normal</b>. Set <b>Along</b> to <b>2 mm</b> and <b>Against</b> to "
+         "<b>0 mm</b>. If the preview points inward, click <b>Reversed</b>. "
+         "Check <b>Create solid</b> and click <b>OK</b>.<br/><br/>"
+         "The extension is a separate solid, shown in orange here. Select <b>Extrude</b> and "
+         "edit <b>Data → Length Fwd</b> to change its length.")
+    filename = "Gyroid-Cap-Extrusion.FCStd"
+    if not (ROOT / "examples" / "gyroids" / filename).is_file():
+        raise FileNotFoundError(filename)
+    rect(LEFT, 733, RIGHT - LEFT, 35, MINT)
+    label(LEFT + 14, 755, "Save a separate copy with File → Save As", 11.1)
+    link(x, 755, "Download the finished FCStd example", MODELS + filename)
+    pdf.showPage()
+
+
 if __name__ == "__main__":
     # Keep the PDF reproducible at the date of the captured examples.
     edition = datetime(2026, 12, 31, tzinfo=timezone.utc)
@@ -286,10 +326,11 @@ if __name__ == "__main__":
                  invariant=True, initialFontName="Regular", lang="en")
     pdf.setTitle("Your first gyroid in implicit-FreeCAD")
     pdf.setAuthor("implicit-FreeCAD")
-    pdf.setSubject("Create, verify and edit gyroid solids from one to 8,000 repeating units.")
+    pdf.setSubject("Build one to 8,000 gyroid units and extrude a flat face in Part.")
     pdf.setCreator("implicit-FreeCAD documentation")
     start()
     solid()
     repeat()
     dense()
+    extrude()
     pdf.save()

@@ -1,9 +1,11 @@
 # Implicit Modelling workbench
 
 New to the workbench? [Create your first gyroid](first-gyroid.md) in six steps
-or use the [illustrated PDF](gyroid-tutorial.pdf) to build up to 8,000 units.
+or use the [illustrated PDF](gyroid-tutorial.pdf) to build up to 8,000 units
+and [extrude a flat cap](first-gyroid.md#extrude-a-flat-face-with-part).
 
-Launch `build-freecad-occt8/bin/FreeCAD` and choose **Implicit Modelling**.
+[Run the AppImage](TRY_IT.md#run-the-linux-appimage) or launch
+`build-freecad-occt8/bin/FreeCAD` and choose **Implicit Modelling**.
 If you are updating an older development build, [rebuild both forks](stage-4-freecad-integration.md#rebuild-and-verify)
 first. A stock FreeCAD installation lacks the required geometry types.
 

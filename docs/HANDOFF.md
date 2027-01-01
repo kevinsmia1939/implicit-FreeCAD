@@ -1,24 +1,84 @@
 # Development handoff
 
-Updated 2026-12-31. Start with [repeating gyroids](periodic-gyroids.md),
+Updated 2027-01-01. Start with [the AppImage and local build](TRY_IT.md),
+[repeating gyroids](periodic-gyroids.md),
 the [Stage 4 FreeCAD workflow](stage-4-freecad-integration.md),
 [acceptance evidence](stage-4-acceptance.md#stage-4-verification),
 [solid guide](stage-3-native-solids.md) and [boundary contract](stage-2-native-geometry.md).
-The entries from milestone 115 back describe earlier states of the project.
+The entries from milestone 116 back describe earlier states of the project.
 Their pauses, test counts and next steps are historical.
+
+## Milestone 117 — BIM-enabled Linux preview
+
+The [2026-12-31 build](https://github.com/kevinsmia1939/implicit-FreeCAD/releases/tag/v27.1.0-implicit.20261231)
+uses FreeCAD [`486b1ff2a1`](https://github.com/kevinsmia1939/FreeCAD/commit/486b1ff2a19bcecbe7bacae6b2a710e3313cfc12)
+and OCCT [`84c65f095c`](https://github.com/kevinsmia1939/OCCT/commit/84c65f095c59ceaafa0a47c5a7d9167f092349c3).
+Use `./build-freecad-occt8/bin/FreeCAD` locally. The standard build has
+BIM enabled. The separate BIM-free copy and its generated backups were
+removed. The older 7.9.3 compatibility build is independent.
+
+- The [five-page tutorial](gyroid-tutorial.pdf) includes the Part Extrude
+  walkthrough and [four editable examples](../examples/gyroids/README.md).
+  It links a conventional planar cap to a separate 2 mm extrusion. Curved
+  field faces keep their native representation.
+- [Packaging and test commands](TRY_IT.md#package-the-linux-appimage) use
+  `tools/build-appimage.sh` and `tools/appimage/`. Each run stages a new
+  CMake install, collects Python 3.13, Qt, VTK and OCCT resources, checks
+  dependencies and records RPM versions and source URLs. The installed
+  Part and Implicit modules share one canonical copy of each library.
+- The private Linux loader supports this build's glibc requirements. A
+  packaged FEM probe enters through `AppRun`. The GUI restarts a mounted
+  bundle through its outer executable, or launches `AppRun` in an extracted
+  directory. An ordinary local build keeps its usual executable path.
+- All 21 workbenches activated. The AppImage passed the tree editor,
+  mixed Boolean, safe-mode restart, offline WebEngine and packaged geometry
+  checks. The last check reopens a BIM wall, round-trips it through STEP,
+  checks selection on all four gyroids and edits and undoes the extrusion.
+  The 8,000-cell model reported a 0.04896 mm surface error bound.
+- There were 12 passing focused OCCT 8 checks and three passing compatibility
+  checks. Packaged `TestArch` ran 327 tests with 24 IFC skips, one expected
+  failure and no unexpected failures. The x86-64 openSUSE tests covered
+  FUSE, extract-and-run and an extracted directory, including spaces in
+  paths. The isolated run hid the source trees, builds, host Python packages
+  and Qt plug-ins. It used Xvfb with Mesa software rendering.
+
+Next, test on another distribution and physical GPU. Check IFC only
+with a compatible IfcOpenShell build. SHP needs pyshp. The remaining
+geometry work below still applies. Current STEP coverage here is for
+conventional geometry.
+
+## Tree editing follow-up to milestone 116
+
+The Model tree opened an empty `Edit` transaction before handing a
+double-click to the native trim editor. Its guard against overlapping
+transactions then rejected the edit. The dedicated
+`ImplicitGui::ViewProviderNativeTrim` now opts out of that automatic
+transaction. The editor still checks for other pending edits and opens
+its own transaction on **OK**. **Apply** and **Cancel** leave undo
+history unchanged. Existing documents pick up the fix on reopen.
+
+Run `implicit_occt8_gui_trim_editor` after rebuilding `ImplicitGui`.
+The test sends mouse events to the Model tree before and after saving a
+gyroid. Calling the Python proxy directly bypasses the tree's transaction
+handling and missed the original failure.
+
+The regression reproduced on the previous build. All 12 focused OCCT 8
+tests and three compatibility checks passed with the fix. The BIM-free
+build also passed the editor test. Separate GUI checks opened all three
+tutorial models, including the 8,000-cell solid from Part Design.
 
 ## Milestone 116 — Faster repeating gyroids
 
-**Published revisions.** The parent pins FreeCAD
+**Published revisions.** At this milestone the parent pinned FreeCAD
 [`2c5654e3fc`](https://github.com/kevinsmia1939/FreeCAD/commit/2c5654e3fcf97adf95c6c10c5e4e945fa4618560)
 on `feature/native-implicit` and OCCT
 [`84c65f095c`](https://github.com/kevinsmia1939/OCCT/commit/84c65f095c59ceaafa0a47c5a7d9167f092349c3)
 on `feature/implicit-distance`. The FreeCAD revision includes the
 Linux interpreter and OpenSCAD fixes from `f0c3a13f30`.
 
-**Tutorial.** The [four-page PDF](gyroid-tutorial.pdf) covers the menu,
-preview, validation and edits from one unit to 1,000 and 8,000 in a
-10 mm cube. The [three FCStd examples](../examples/gyroids/README.md)
+**Tutorial.** The first four pages of the [PDF](gyroid-tutorial.pdf)
+cover the menu, preview, validation and edits from one unit to 1,000 and
+8,000 in a 10 mm cube. The [three repeat examples](../examples/gyroids/README.md)
 were created with the optimized native builder. Each reopened in the
 matched GUI, passed viewport and selection checks, and retained its
 original period after cancelling a new preview. The Data panel can
@@ -31,7 +91,7 @@ FreeCAD screenshots in `docs/images/`. Refresh them when the UI changes,
 then verify the PDF with `qpdf --check docs/gyroid-tutorial.pdf` and
 inspect a rendered copy of each page.
 
-**Local test build.** Start `./build-freecad-no-bim/bin/FreeCAD`. In
+**Local test build.** Start `./build-freecad-occt8/bin/FreeCAD`. In
 **Implicit Modelling** choose **Add editable gyroid boundary (10 mm cube)**,
 double-click the new object, set **Period** to **1 mm** or **0.5 mm**,
 enable **Build solid**, then **Apply** and **OK**. Keep the default
@@ -130,17 +190,9 @@ checks passed), `scad-final.log` (26 passed), and `bim-final.log` (327 tests,
 
 ### Local test build without BIM
 
-Run `./build-freecad-no-bim/bin/FreeCAD` in this checkout. This Linux test
-copy contains the standard workbenches except BIM. It uses the parent
-build's Python dependencies and the matched OCCT 8.1 libraries. Keep the
-build directories together. The [build guide](TRY_IT.md#exclude-bim)
-also covers a rebuild and a per-launch switch for an existing full build.
+This historical test copy was retired in milestone 117. Use the
+[standard Linux build](TRY_IT.md#build-the-linux-gui) for current work.
 
-- Use `./build-sandbox/refresh-without-bim.sh` after rebuilding the full
-  GUI locally. This machine-specific helper stages real Python modules
-  so that FreeCAD can validate their paths during restore. It adjusts
-  library search paths only in the copies. Loading two copies of Part
-  causes incompatible Python types even with the same OCCT version.
 - The activation check covered 20 workbenches. All eight example files
   reopened and verified 12 native results. The largest surface error
   bound was 0.070025 mm. The OpenGL 4.6 desktop check exercised a selected
