@@ -37,10 +37,12 @@ if ! grep -Fq "$native" "$build/src/Build/Version.h" ||
     echo 'Rebuild FreeCAD with the current native revision and matching OCCT 8 build.' >&2
     exit 1
 fi
-version=$(awk '/^#define FCVersion(Major|Minor|Point) / {gsub(/"/, "", $3); print $3}' \
-    "$build/src/Build/Version.h" | paste -sd . -)
-stamp=$(date -u -d "@$(git -C FreeCAD log -1 --format=%ct)" +%Y%m%d)
-name="implicit-FreeCAD-$version-$stamp-Linux-x86_64.AppImage"
+version=${APPIMAGE_CALVER:-$(date -u +%Y.%m.%d)}
+if [[ ! "$version" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[1-9][0-9]*)?$ ]]; then
+    echo 'Expected YYYY.MM.DD or YYYY.MM.DD.N' >&2
+    exit 2
+fi
+name="implicit-FreeCAD-$version-Linux-x86_64.AppImage"
 mkdir -p "$output" "$tools"
 output=$(cd -- "$output" && pwd -P)
 if [[ -e "$output/$name" || -L "$output/$name" ]]; then
@@ -74,7 +76,7 @@ mkdir "$stage/AppDir"
 DESTDIR="$stage/AppDir" cmake --install "$build" --prefix /usr --strip > "$stage/install.log"
 python3 -IBu tools/appimage/stage.py "$stage/AppDir" > "$stage/packaging.log"
 grep -E '^(Native dependencies|Recorded |Mapped )' "$stage/packaging.log"
-ARCH=x86_64 VERSION="$version-implicit" APPIMAGE_EXTRACT_AND_RUN=1 \
+ARCH=x86_64 VERSION="$version" APPIMAGE_EXTRACT_AND_RUN=1 \
     "$tools/appimagetool-x86_64.AppImage" --runtime-file "$tools/runtime-x86_64" \
     -n --comp zstd --mksquashfs-opt=-processors --mksquashfs-opt=2 \
     --mksquashfs-opt=-no-progress --mksquashfs-opt=-Xcompression-level \
@@ -83,3 +85,6 @@ ARCH=x86_64 VERSION="$version-implicit" APPIMAGE_EXTRACT_AND_RUN=1 \
 mv -n -- "$stage/$name" "$output/$name"
 test ! -e "$stage/$name"
 sha256sum "$output/$name"
+# The new private stage holds a second, uncompressed copy of the image.
+# Keep diagnostics on failure and leave the logs available after success.
+rm -rf -- "${stage:?}/AppDir"

@@ -5,15 +5,16 @@ or [open an editable example](../examples/gyroids/README.md).
 
 ## Run the Linux AppImage
 
-Download the [x86-64 AppImage](https://github.com/kevinsmia1939/implicit-FreeCAD/releases/download/v27.1.0-implicit.20261231/implicit-FreeCAD-27.1.0-20261231-Linux-x86_64.AppImage)
-and [SHA256SUMS](https://github.com/kevinsmia1939/implicit-FreeCAD/releases/download/v27.1.0-implicit.20261231/SHA256SUMS)
-to the same folder. Open a terminal there. Check for an **OK** line for
-the AppImage before running it.
+Open [GitHub Releases](https://github.com/kevinsmia1939/implicit-FreeCAD/releases)
+and download the newest Linux x86-64 AppImage. Open a terminal in the
+download directory. Substitute the downloaded filename in the first line.
+You can compare the SHA-256 printed below with the digest on GitHub.
 
 ```bash
-image=implicit-FreeCAD-27.1.0-20261231-Linux-x86_64.AppImage
-grep -F "  $image" SHA256SUMS | sha256sum --check - &&
-    chmod +x "$image" && "./$image"
+image=implicit-FreeCAD-2027.01.01-Linux-x86_64.AppImage
+sha256sum "$image"
+chmod +x "$image"
+"./$image"
 ```
 
 In FreeCAD choose **File → New**, switch to **Implicit Modelling** and
@@ -87,40 +88,39 @@ FEM. PyAV and Pillow enable Assembly video export. See the
 
 ## Package the Linux AppImage
 
-Use the [openSUSE packaging prerequisites](build-dependencies-opensuse.md#appimage-packaging)
-and a recursive Git checkout. Run these commands from its root. The
-packager checks the FreeCAD revision and the BIM, FEM, GUI and Implicit
-build settings. It stages a private install under `build-appimage/stage.*`,
-verifies its packaging tools by SHA-256 and refuses to replace an
-existing image. It leaves the installed FreeCAD and system libraries alone.
+Start in a recursive checkout with the [openSUSE prerequisites](build-dependencies-opensuse.md#appimage-packaging),
+Xvfb and dbus-run-session. Close any running copy of the development build.
+Choose one command per build.
 
 ```bash
-./build-full-freecad.sh --build-only
-out=$(mktemp -d "$PWD/build-appimage-output.XXXXXXXX")
-./tools/build-appimage.sh "$out"
-images=("$out"/*.AppImage)
-image=${images[0]}
-profile=$(mktemp -d)
-(
-    export HOME="$profile" FREECAD_USER_HOME="$profile"
-    export XDG_CONFIG_HOME="$profile/config" XDG_DATA_HOME="$profile/data"
-    export XDG_CACHE_HOME="$profile/cache"
-    "$image" --safe-mode "$PWD/tools/check_workbenches.py"
-    "$image" --safe-mode "$PWD/tools/appimage/check_geometry.py"
-    python3 tools/appimage/check_restart.py "$image"
-    "$image" --freecadcmd --safe-mode -t TestArch
-)
+# Build and test locally
+./tools/release-appimage.sh
+
+# Build, test and publish a GitHub prerelease
+./tools/release-appimage.sh --publish --summary "Improved native gyroid editing and BIM workflows."
 ```
 
-The GUI checks open and close their own sessions. Run them on a working
-desktop or use `python3 tools/with_xvfb.py dbus-run-session --` before
-each GUI command on a headless machine. Repeat with
-`APPIMAGE_EXTRACT_AND_RUN=1` for the FUSE-free path. To inspect notices,
-versions and upstream sources, run `"$image" --appimage-extract` in an
-empty directory and open `squashfs-root/usr/share/licenses/packages.tsv`.
-The [release](https://github.com/kevinsmia1939/implicit-FreeCAD/releases/tag/v27.1.0-implicit.20261231)
-provides separate source archives for the fork with its submodules and
-for runtime dependencies.
+The wrapper initializes missing submodules, builds OCCT and FreeCAD with
+BIM enabled, runs [the packager](../tools/build-appimage.sh) and checks
+workbench activation, native geometry, selection, editing and a BIM wall
+in a private profile. It prints a short status and keeps the full build log
+under `build-appimage/logs/`. Images go to `build-appimage/output/`.
+If the build is already current, `./tools/build-appimage.sh` alone packages it
+without compiling, testing or publishing.
+
+Versions use the UTC date, for example `v2027.01.01`. Append `--revision 2`
+for another build that day, producing `v2027.01.01.2`. Existing files and
+tags are protected. A local test followed by a publishing build on the same
+day also needs a fresh revision.
+
+Publishing requires an authenticated GitHub CLI and a clean checkout matching
+the public fork's main branch. The script uploads only the AppImage to a draft,
+checks the SHA-256 against GitHub and publishes the preview. GitHub still
+provides its own source links. If uploading or verification fails, inspect the
+draft on GitHub before retrying. Keep corresponding dependency sources
+available when changing bundled libraries. The [first preview](https://github.com/kevinsmia1939/implicit-FreeCAD/releases/tag/v27.1.0-implicit.20261231)
+hosts its dependency sources. Extract the image with `--appimage-extract`
+to inspect `squashfs-root/usr/share/licenses/packages.tsv` and the notices.
 
 ## Check the full build
 

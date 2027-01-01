@@ -1,5 +1,11 @@
 # Technical roadmap
 
+## Linux distribution
+
+The [calendar release workflow](TRY_IT.md#package-the-linux-appimage)
+builds and tests the AppImage from source. The [README](../README.md)
+walks through the first gyroid, repeats and Part extrusion.
+
 ## Milestone 117 — BIM-enabled Linux preview
 
 - [Run the AppImage](TRY_IT.md#run-the-linux-appimage) or

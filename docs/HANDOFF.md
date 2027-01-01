@@ -8,6 +8,14 @@ the [Stage 4 FreeCAD workflow](stage-4-freecad-integration.md),
 The entries from milestone 116 back describe earlier states of the project.
 Their pauses, test counts and next steps are historical.
 
+## Calendar releases
+
+Use [the release wrapper](TRY_IT.md#package-the-linux-appimage) for local
+builds and explicit GitHub prereleases. It logs the build and smoke tests
+under `build-appimage/logs/`. Future releases use a UTC date, one short
+summary and a single uploaded AppImage. The [README](../README.md) is the
+user tutorial. Older build and prototype notes are in [DEVELOPMENT.md](../DEVELOPMENT.md).
+
 ## Milestone 117 — BIM-enabled Linux preview
 
 The [2026-12-31 build](https://github.com/kevinsmia1939/implicit-FreeCAD/releases/tag/v27.1.0-implicit.20261231)
